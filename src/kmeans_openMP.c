@@ -1,6 +1,3 @@
-// OpenMP: por enquanto esta é uma cópia da versão sequencial. Paralelize aqui (ex.: o laço de reatribuição
-// e o de soma dos pontos em atualizar_particao), conferindo na tabela que 'Rotulos diferentes' continua 0.
-
 #include "kmeans.h"
 
 // Calcula a distância euclidiana ao quadrado entre dois pontos (ponto_a e ponto_b) de dimensão qtd_dimensoes

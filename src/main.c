@@ -58,6 +58,7 @@ int main(void) {
 	int n, m, k;
 	perguntar_texto("Usar a base de teste rápida (" BASE_TESTE_NOME ")? Digite s para pular os parâmetros, ou ENTER para informar os dados: ", resposta, sizeof(resposta));
 	if (resposta[0] == 's' || resposta[0] == 'S') {
+		
 		// Preenche tudo sozinho: arquivo de dados, n, m, k e rótulos corretos (sem gravar resultado em arquivo)
 		strcpy(arquivo_dados, BASE_TESTE_DADOS);
 		strcpy(arquivo_ideal, BASE_TESTE_IDEAL);
