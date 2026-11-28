@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <limits.h>
 #include <omp.h>
 
 #include "help.h"
@@ -14,51 +15,79 @@ typedef int* (*FuncaoKMeans)(const double* const, const int, const int, const in
 static const char *nomes_metodos[QTD_METODOS] = {"sequencial", "openmp", "cuda"};
 static const FuncaoKMeans funcoes_metodos[QTD_METODOS] = {kmeans_sequencial, kmeans_openmp, kmeans_cuda};
 
-int main(int argc, char **argv) {
-	
-	if (argc < 6) {
-		puts("Uso: programa <dados> <n> <m> <k> <saida> [ideal|-] [sequencial|openmp|cuda|todos] [semente]");
+// Lê uma linha digitada no teclado
+static void ler_linha(char *texto, int tamanho) {
+	if (!fgets(texto, tamanho, stdin)) {
+		puts("\nEntrada encerrada.");
 		exit(1);
 	}
-	const int n = atoi(argv[2]), m = atoi(argv[3]), k = atoi(argv[4]);
-	if (n < 1 || m < 1 || k < 1 || k > n) {
-		puts("Values of input parameters are incorrect...");
-		exit(1);
-	}
+	texto[strcspn(texto, "\r\n")] = '\0';
+}
 
-	// Argumentos opcionais: "-" no lugar do ideal significa "sem arquivo ideal"
-	const char *arquivo_ideal = (argc > 6 && strcmp(argv[6], "-") != 0) ? argv[6] : NULL;
-	const char *modo = (argc > 7) ? argv[7] : "sequencial";
-	const unsigned int semente = (argc > 8) ? (unsigned int)atoi(argv[8]) : (unsigned int)time(NULL);
-	const int todos = strcmp(modo, "todos") == 0;
-	int modo_valido = todos;
+// Faz uma pergunta e guarda a resposta em texto. Se o usuário só apertar ENTER, a resposta fica vazia.
+static void perguntar_texto(const char *pergunta, char *resposta, int tamanho) {
+	printf("%s", pergunta);
+	ler_linha(resposta, tamanho);
+}
 
-	for (int i = 0; i < QTD_METODOS; ++i) {
-		if (strcmp(modo, nomes_metodos[i]) == 0) modo_valido = 1;
+// Pergunta um número inteiro entre minimo e maximo e repete a pergunta até receber um valor válido.
+static int perguntar_inteiro(const char *pergunta, int minimo, int maximo) {
+	char texto[64];
+	while (1) {
+		printf("%s", pergunta);
+		ler_linha(texto, sizeof(texto));
+		char *fim;
+		const long valor = strtol(texto, &fim, 10);
+		if (fim != texto && *fim == '\0' && valor >= minimo && valor <= maximo) return (int)valor;
+		printf("Valor inválido: digite um número entre %d e %d.\n", minimo, maximo);
 	}
-	if (!modo_valido) {
-		puts("Modo invalido: use sequencial, openmp, cuda ou todos.");
-		exit(1);
-	}
+}
 
+int main(void) {
+	char arquivo_dados[1024], arquivo_ideal[1024], arquivo_saida[1024], resposta[64];
+
+	// ---------- Perguntas ----------
+	do {
+		perguntar_texto("Arquivo de dados (ex.: datasets/iris/data.txt): ", arquivo_dados, sizeof(arquivo_dados));
+	} while (arquivo_dados[0] == '\0');
+	const int n = perguntar_inteiro("Quantidade de pontos (n): ", 1, INT_MAX);
+	const int m = perguntar_inteiro("Quantidade de atributos (m): ", 1, INT_MAX);
+	const int k = perguntar_inteiro("Quantidade de clusters (k): ", 1, n);
+	perguntar_texto("Arquivo com os rótulos corretos, para calcular a precisão (ENTER para pular): ", arquivo_ideal, sizeof(arquivo_ideal));
+	perguntar_texto("Arquivo para gravar o resultado (ENTER para não gravar): ", arquivo_saida, sizeof(arquivo_saida));
+
+	puts("Método: 1) sequencial  2) openmp  3) cuda  4) todos (compara os três)");
+	const int opcao = perguntar_inteiro("Escolha (1-4): ", 1, 4);
+	const int todos = (opcao == 4);
+	const int metodo_escolhido = opcao - 1; // posição em nomes_metodos (só vale quando não é "todos")
+
+	if (todos || metodo_escolhido == 1) {
+		perguntar_texto("Número de threads do OpenMP (ENTER para o padrão): ", resposta, sizeof(resposta));
+		if (atoi(resposta) > 0) omp_set_num_threads(atoi(resposta));
+	}
+	perguntar_texto("Semente do sorteio dos centroides (ENTER para aleatória): ", resposta, sizeof(resposta));
+	const unsigned int semente = (resposta[0] != '\0') ? (unsigned int)strtoul(resposta, NULL, 10) : (unsigned int)time(NULL);
+
+	// ---------- Leitura dos arquivos ----------
 	double *x = (double*)malloc(n * m * sizeof(double));
 	if (!x) {
 		puts("Erro de alocação de memória (talvez não haja memória suficiente para o método escolhido)...");
 		exit(1);
 	}
-	scanner_data(argv[1], x, n * m);
+	scanner_data(arquivo_dados, x, n * m);
 
 	int *ideal = NULL;
-	if (arquivo_ideal) {
+	if (arquivo_ideal[0] != '\0') {
 		ideal = (int*)malloc(n * sizeof(int));
 		if (ideal) scanner_ideal_rotulos(arquivo_ideal, ideal, n);
 	}
 
+	// ---------- Execução ----------
 	// Executa cada método escolhido. Antes de cada um, srand(semente) garante os MESMOS centroides iniciais.
 	int *rotulos[QTD_METODOS] = {NULL, NULL, NULL};
 	double tempos[QTD_METODOS] = {0.0, 0.0, 0.0};
 	for (int i = 0; i < QTD_METODOS; ++i) {
-		if (!todos && strcmp(modo, nomes_metodos[i]) != 0) continue;
+		if (!todos && i != metodo_escolhido) continue;
 		srand(semente);
 		const double inicio = omp_get_wtime(); // tempo real (clock() somaria o tempo de todas as threads)
 		rotulos[i] = funcoes_metodos[i](x, n, m, k);
@@ -69,7 +98,7 @@ int main(int argc, char **argv) {
 		}
 	}
 
-	// Tabela de comparação
+	// ---------- Tabela de comparação ----------
 	printf("\nsemente = %u | threads OpenMP = %d | n = %d, m = %d, k = %d\n", semente, omp_get_max_threads(), n, m, k);
 	printf("%-12s %-12s %-10s %-10s %s\n", "Metodo", "Tempo (s)", "Speedup", "Precisao", "Rotulos diferentes do sequencial");
 	for (int i = 0; i < QTD_METODOS; ++i) {
@@ -83,14 +112,17 @@ int main(int argc, char **argv) {
 		else printf(" -\n");
 	}
 
+	// ---------- Gravação ----------
 	// Grava o resultado de cada método (no modo "todos" o nome do método é acrescentado ao arquivo)
-	for (int i = 0; i < QTD_METODOS; ++i) {
-		if (!rotulos[i]) continue;
-		char nome_saida[1024];
-		if (todos) snprintf(nome_saida, sizeof(nome_saida), "%s.%s", argv[5], nomes_metodos[i]);
-		else snprintf(nome_saida, sizeof(nome_saida), "%s", argv[5]);
-		if (ideal) printf_full_result(nome_saida, rotulos[i], n, get_precision(ideal, rotulos[i], n));
-		else printf_result(nome_saida, rotulos[i], n);
+	if (arquivo_saida[0] != '\0') {
+		for (int i = 0; i < QTD_METODOS; ++i) {
+			if (!rotulos[i]) continue;
+			char nome_saida[1100];
+			if (todos) snprintf(nome_saida, sizeof(nome_saida), "%s.%s", arquivo_saida, nomes_metodos[i]);
+			else snprintf(nome_saida, sizeof(nome_saida), "%s", arquivo_saida);
+			if (ideal) printf_full_result(nome_saida, rotulos[i], n, get_precision(ideal, rotulos[i], n));
+			else printf_result(nome_saida, rotulos[i], n);
+		}
 	}
 
 	for (int i = 0; i < QTD_METODOS; ++i) free(rotulos[i]);
