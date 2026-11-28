@@ -11,9 +11,17 @@
 // Todas as versões do k-means têm esta mesma assinatura
 typedef int* (*FuncaoKMeans)(const double* const, const int, const int, const int);
 
-#define QTD_METODOS 3
-static const char *nomes_metodos[QTD_METODOS] = {"sequencial", "openmp", "cuda"};
-static const FuncaoKMeans funcoes_metodos[QTD_METODOS] = {kmeans_sequencial, kmeans_openmp, kmeans_cuda};
+// ---------- Base de teste rápida ----------
+#define BASE_TESTE_NOME  "letter_recognition"
+#define BASE_TESTE_DADOS "datasets/letter_recognition/data.txt"
+#define BASE_TESTE_IDEAL "datasets/letter_recognition/res.txt"
+#define BASE_TESTE_N 20000
+#define BASE_TESTE_M 16
+#define BASE_TESTE_K 26
+
+#define QTD_METODOS 6
+static const char *nomes_metodos[QTD_METODOS] = {"sequencial", "openmp", "cuda", "cuda_s_nor.", "openmp_s_nor.", "sequen_s_nor."};
+static const FuncaoKMeans funcoes_metodos[QTD_METODOS] = {kmeans_sequencial, kmeans_openmp, kmeans_cuda, kmeans_cuda_sem_normalizacao, kmeans_openmp_sem_normalizacao, kmeans_sequencial_sem_normalizacao};
 
 // Lê uma linha digitada no teclado
 static void ler_linha(char *texto, int tamanho) {
@@ -47,14 +55,27 @@ int main(void) {
 	char arquivo_dados[1024], arquivo_ideal[1024], arquivo_saida[1024], resposta[64];
 
 	// ---------- Perguntas ----------
-	do {
-		perguntar_texto("Arquivo de dados (ex.: datasets/iris/data.txt): ", arquivo_dados, sizeof(arquivo_dados));
-	} while (arquivo_dados[0] == '\0');
-	const int n = perguntar_inteiro("Quantidade de pontos (n): ", 1, INT_MAX);
-	const int m = perguntar_inteiro("Quantidade de atributos (m): ", 1, INT_MAX);
-	const int k = perguntar_inteiro("Quantidade de clusters (k): ", 1, n);
-	perguntar_texto("Arquivo com os rótulos corretos, para calcular a precisão (ENTER para pular): ", arquivo_ideal, sizeof(arquivo_ideal));
-	perguntar_texto("Arquivo para gravar o resultado (ENTER para não gravar): ", arquivo_saida, sizeof(arquivo_saida));
+	int n, m, k;
+	perguntar_texto("Usar a base de teste rápida (" BASE_TESTE_NOME ")? Digite s para pular os parâmetros, ou ENTER para informar os dados: ", resposta, sizeof(resposta));
+	if (resposta[0] == 's' || resposta[0] == 'S') {
+		// Preenche tudo sozinho: arquivo de dados, n, m, k e rótulos corretos (sem gravar resultado em arquivo)
+		strcpy(arquivo_dados, BASE_TESTE_DADOS);
+		strcpy(arquivo_ideal, BASE_TESTE_IDEAL);
+		arquivo_saida[0] = '\0';
+		n = BASE_TESTE_N;
+		m = BASE_TESTE_M;
+		k = BASE_TESTE_K;
+		printf("Base de teste: %s (n = %d, m = %d, k = %d)\n", BASE_TESTE_NOME, n, m, k);
+	} else {
+		do {
+			perguntar_texto("Arquivo de dados (ex.: datasets/iris/data.txt): ", arquivo_dados, sizeof(arquivo_dados));
+		} while (arquivo_dados[0] == '\0');
+		n = perguntar_inteiro("Quantidade de pontos (n): ", 1, INT_MAX);
+		m = perguntar_inteiro("Quantidade de atributos (m): ", 1, INT_MAX);
+		k = perguntar_inteiro("Quantidade de clusters (k): ", 1, n);
+		perguntar_texto("Arquivo com os rótulos corretos, para calcular a precisão (ENTER para pular): ", arquivo_ideal, sizeof(arquivo_ideal));
+		perguntar_texto("Arquivo para gravar o resultado (ENTER para não gravar): ", arquivo_saida, sizeof(arquivo_saida));
+	}
 
 	puts("Método: 1) sequencial  2) openmp  3) cuda  4) todos (compara os três)");
 	const int opcao = perguntar_inteiro("Escolha (1-4): ", 1, 4);
@@ -99,15 +120,16 @@ int main(void) {
 	}
 
 	// ---------- Tabela de comparação ----------
-	printf("\nsemente = %u | threads OpenMP = %d | n = %d, m = %d, k = %d\n", semente, omp_get_max_threads(), n, m, k);
-	printf("%-12s %-12s %-10s %-10s %s\n", "Metodo", "Tempo (s)", "Speedup", "Precisao", "Rotulos diferentes do sequencial");
+	printf("\n\nsemente = %u | threads OpenMP = %d | n = %d, m = %d, k = %d\n", semente, omp_get_max_threads(), n, m, k);
+	printf("Arquivo de dados: %s\n\n", arquivo_dados);
+	printf("%-16s %-16s %-14s %-14s %s\n", "Metodo", "Tempo (s)", "Speedup", "Precisao", "Rotulos diferentes do sequencial com normalização");
 	for (int i = 0; i < QTD_METODOS; ++i) {
 		if (!rotulos[i]) continue;
-		printf("%-12s %-12.6f", nomes_metodos[i], tempos[i]);
-		if (rotulos[0]) printf(" %-10.2f", tempos[0] / tempos[i]);
-		else printf(" %-10s", "-");
-		if (ideal) printf(" %-10.5f", get_precision(ideal, rotulos[i], n));
-		else printf(" %-10s", "-");
+		printf("%-16s %-16.6f", nomes_metodos[i], tempos[i]);
+		if (rotulos[0]) printf(" %-14.2f", tempos[0] / tempos[i]);
+		else printf(" %-14s", "-");
+		if (ideal) printf(" %-14.5f", get_precision(ideal, rotulos[i], n));
+		else printf(" %-14s", "-");
 		if (rotulos[0]) printf(" %d\n", contar_rotulos_diferentes(rotulos[0], rotulos[i], n));
 		else printf(" -\n");
 	}

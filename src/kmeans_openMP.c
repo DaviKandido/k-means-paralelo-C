@@ -20,7 +20,15 @@ static void normalizar_colunas(double* const dados, const int qtd_pontos, const 
   // Aponta para a posição logo após a matriz armazenada em sequência.
   const double* const fim = dados + qtd_pontos * qtd_dimensoes;
   int j;
-  // Processa cada coluna independentemente.
+
+  /**
+   * Paralelizado:
+   * 1) O laço que percorre cada coluna (dimensão) dos dados
+   * 2) Cada thread calcula a média e o desvio padrão de uma coluna e normaliza os valores dessa coluna
+   * 3) Não há dependência entre as colunas, então cada thread pode trabalhar em uma coluna diferente sem interferir nas outras.
+   */
+
+  #pragma omp parallel for
   for (j = 0; j < qtd_dimensoes; ++j) {
     double valor, desvio_padrao, media = 0.0, media_dos_quadrados = 0.0, *ponteiro;
     // Acumula os valores da coluna e seus quadrados.
@@ -44,16 +52,17 @@ static void normalizar_colunas(double* const dados, const int qtd_pontos, const 
 }
 
 // Verifica se 'valor' aparece entre os 'tamanho' primeiros elementos de 'lista'.
-static char contem_valor(const int *lista, const int valor, int tamanho){
+static char contem_valor(const int *indices_sorteados, const int valor, int tamanho){
   for (; tamanho > 0; --tamanho) {
-    if (*lista == valor) return 1;
-    ++lista;
+    if (*indices_sorteados == valor){
+      return 1;
+    }
+    ++indices_sorteados;
   }
   return 0;
 }
 
 // Escolhe os k centros iniciais sorteando k pontos distintos dos dados.
-// A semente do rand() é definida fora (no main), para que todos os métodos comecem dos mesmos centros.
 static void definir_centroides_iniciais(const double* const dados, double* const centroides, const int qtd_pontos, const int qtd_dimensoes, const int qtd_clusters){
   int *indices_sorteados = (int*)malloc(qtd_clusters * sizeof(int));
 
@@ -72,6 +81,7 @@ static void definir_centroides_iniciais(const double* const dados, double* const
 
 // Determina a qual cluster o ponto pertence (o do centroide mais próximo), dados os k centroides.
 static int get_cluster_mais_proximo(const double* const ponto, const double* const centroides, const int qtd_dimensoes, int qtd_clusters){
+
   int cluster_mais_proximo = --qtd_clusters;
   double menor_distancia = get_distancia_euclidiana_quadrada(ponto, centroides + qtd_clusters * qtd_dimensoes, qtd_dimensoes);
   while (qtd_clusters > 0) {
@@ -87,15 +97,26 @@ static int get_cluster_mais_proximo(const double* const ponto, const double* con
 
 // Determina a partição inicial (rotulos) e o número de elementos em cada cluster (qtd_por_cluster) a partir dos centroides.
 static int* definir_particao_inicial(const double* const dados, const double* const centroides, int* const qtd_por_cluster, int qtd_pontos, const int qtd_dimensoes, const int qtd_clusters){
+
   int *rotulos = (int*)malloc(qtd_pontos * sizeof(int));
   if (!rotulos) return NULL;
   memset(qtd_por_cluster, 0, qtd_clusters * sizeof(int));
   int i;
+
+  /**
+   * Paralelizado:
+   * 1) O laço que atribui cada ponto ao centroide mais próximo e recontabiliza os tamanhos dos clusters
+   * 2) A diretiva `reduction(+:qtd_por_cluster[:qtd_clusters])` foi utilizada para garantir que a contagem de pontos por cluster seja corretamente acumulada
+   *     mesmo quando múltiplas threads estão atualizando o vetor `qtd_por_cluster` simultaneamente.
+   */
+
+  #pragma omp parallel for reduction(+:qtd_por_cluster[:qtd_clusters])
   for (i = 0; i < qtd_pontos; ++i) {
     const int cluster = get_cluster_mais_proximo(dados + i * qtd_dimensoes, centroides, qtd_dimensoes, qtd_clusters);
     rotulos[i] = cluster;
     ++qtd_por_cluster[cluster];
   }
+
   return rotulos;
 }
 
@@ -104,14 +125,26 @@ static int* definir_particao_inicial(const double* const dados, const double* co
 static char atualizar_particao(const double* const dados, double* const centroides, int* const rotulos, int* const qtd_por_cluster, const int qtd_pontos, const int qtd_dimensoes, const int qtd_clusters){
   memset(centroides, 0, qtd_clusters * qtd_dimensoes * sizeof(double));
   int i, j;
-  // Soma os pontos de cada cluster dentro do centroide correspondente
+
+
+  /**
+   * Paralelizado:
+   * 1) O laço que soma os pontos de cada cluster dentro do centroide
+   * 2) A diretiva `reduction(+:centroides[:qtd_clusters*qtd_dimensoes])` foi utilizada para garantir que a soma dos pontos em cada cluster seja corretamente acumulada
+   *    mesmo quando múltiplas threads estão atualizando o vetor `centroides`
+   */
+  #pragma omp parallel for reduction(+:centroides[:qtd_clusters*qtd_dimensoes])
   for (i = 0; i < qtd_pontos; ++i) {
+
     double* const centroide_do_cluster = centroides + rotulos[i] * qtd_dimensoes;
     const double* const ponto = dados + i * qtd_dimensoes;
+
     for (j = 0; j < qtd_dimensoes; ++j) {
-      centroide_do_cluster[j] += ponto[j];
+      centroide_do_cluster[j] += ponto[j]; // Modificação indiretamente do ponteiro do centroide
     }
+
   }
+
   // Divide pela quantidade de pontos do cluster: soma / quantidade = média
   for (i = 0; i < qtd_clusters; ++i) {
     const double tamanho_do_cluster = qtd_por_cluster[i];
@@ -120,29 +153,40 @@ static char atualizar_particao(const double* const dados, double* const centroid
       centroide[j] /= tamanho_do_cluster;
     }
   }
+
   // Reatribui cada ponto ao centroide mais próximo e recontabiliza os tamanhos
   memset(qtd_por_cluster, 0, qtd_clusters * sizeof(int));
+
   char mudou = 0;
+
+  #pragma omp parallel for reduction(|:mudou) reduction(+:qtd_por_cluster[:qtd_clusters])
   for (i = 0; i < qtd_pontos; ++i) {
     const int novo_cluster = get_cluster_mais_proximo(dados + i * qtd_dimensoes, centroides, qtd_dimensoes, qtd_clusters);
-    if (rotulos[i] != novo_cluster) mudou = 1;
+    if (rotulos[i] != novo_cluster) {
+      mudou = 1;
+    }
     rotulos[i] = novo_cluster;
     ++qtd_por_cluster[novo_cluster];
   }
   return mudou;
 }
 
-// k-means openmp (com normalização). Retorna os rótulos (quem chama dá free) ou NULL se faltar memória.
+// k-means openmp (com normalização). Retorna os rótulos
 int* kmeans_openmp(const double* const dados_originais, const int qtd_pontos, const int qtd_dimensoes, const int qtd_clusters){
+
   double *dados = (double*)malloc(qtd_pontos * qtd_dimensoes * sizeof(double));
   memcpy(dados, dados_originais, qtd_pontos * qtd_dimensoes * sizeof(double));
   normalizar_colunas(dados, qtd_pontos, qtd_dimensoes);
   double *centroides = (double*)malloc(qtd_clusters * qtd_dimensoes * sizeof(double));
+
   definir_centroides_iniciais(dados, centroides, qtd_pontos, qtd_dimensoes, qtd_clusters);
+
   int *qtd_por_cluster = (int*)malloc(qtd_clusters * sizeof(int));
   int *rotulos = definir_particao_inicial(dados, centroides, qtd_por_cluster, qtd_pontos, qtd_dimensoes, qtd_clusters);
+
   if (!rotulos) return NULL;
   while (atualizar_particao(dados, centroides, rotulos, qtd_por_cluster, qtd_pontos, qtd_dimensoes, qtd_clusters));
+
   free(dados);
   free(centroides);
   free(qtd_por_cluster);
@@ -151,12 +195,16 @@ int* kmeans_openmp(const double* const dados_originais, const int qtd_pontos, co
 
 // Executa o k-means openmp sem normalizar os dados.
 int* kmeans_openmp_sem_normalizacao(const double* const dados, const int qtd_pontos, const int qtd_dimensoes, const int qtd_clusters){
+
   double *centroides = (double*)malloc(qtd_clusters * qtd_dimensoes * sizeof(double));
   definir_centroides_iniciais(dados, centroides, qtd_pontos, qtd_dimensoes, qtd_clusters);
   int *qtd_por_cluster = (int*)malloc(qtd_clusters * sizeof(int));
+
   int *rotulos = definir_particao_inicial(dados, centroides, qtd_por_cluster, qtd_pontos, qtd_dimensoes, qtd_clusters);
+
   if (!rotulos) return NULL;
   while (atualizar_particao(dados, centroides, rotulos, qtd_por_cluster, qtd_pontos, qtd_dimensoes, qtd_clusters));
+
   free(centroides);
   free(qtd_por_cluster);
   return rotulos;
