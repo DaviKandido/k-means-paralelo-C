@@ -12,12 +12,12 @@
 typedef int* (*FuncaoKMeans)(const double* const, const int, const int, const int);
 
 // ---------- Base de teste rápida ----------
-#define BASE_TESTE_NOME  "letter_recognition"
-#define BASE_TESTE_DADOS "datasets/letter_recognition/data.txt"
-#define BASE_TESTE_IDEAL "datasets/letter_recognition/res.txt"
-#define BASE_TESTE_N 20000
-#define BASE_TESTE_M 16
-#define BASE_TESTE_K 26
+#define BASE_TESTE_NOME  "mnist"
+#define BASE_TESTE_DADOS "datasets/mnist/data.txt"
+#define BASE_TESTE_IDEAL "datasets/mnist/res.txt"
+#define BASE_TESTE_N 70000
+#define BASE_TESTE_M 784
+#define BASE_TESTE_K 10
 
 #define QTD_METODOS 6
 static const char *nomes_metodos[QTD_METODOS] = {"sequencial", "openmp", "cuda", "cuda_s_nor.", "openmp_s_nor.", "sequen_s_nor."};
