@@ -58,7 +58,7 @@ int main(void) {
 	int n, m, k;
 	perguntar_texto("Usar a base de teste rápida (" BASE_TESTE_NOME ")? Digite s para pular os parâmetros, ou ENTER para informar os dados: ", resposta, sizeof(resposta));
 	if (resposta[0] == 's' || resposta[0] == 'S') {
-		
+
 		// Preenche tudo sozinho: arquivo de dados, n, m, k e rótulos corretos (sem gravar resultado em arquivo)
 		strcpy(arquivo_dados, BASE_TESTE_DADOS);
 		strcpy(arquivo_ideal, BASE_TESTE_IDEAL);
@@ -78,9 +78,9 @@ int main(void) {
 		perguntar_texto("Arquivo para gravar o resultado (ENTER para não gravar): ", arquivo_saida, sizeof(arquivo_saida));
 	}
 
-	puts("Método: 1) sequencial  2) openmp  3) cuda  4) todos (compara os três)");
-	const int opcao = perguntar_inteiro("Escolha (1-4): ", 1, 4);
-	const int todos = (opcao == 4);
+	puts("Método: 1) sequencial  2) openmp  3) cuda  4) Cuda s/normalização 5) OpenMP s/normalização 6) sequencial s/normalização  7) todos (compara todos)");
+	const int opcao = perguntar_inteiro("Escolha (1-7): ", 1, 7);
+	const int todos = (opcao == 7);
 	const int metodo_escolhido = opcao - 1; // posição em nomes_metodos (só vale quando não é "todos")
 
 	if (todos || metodo_escolhido == 1) {
