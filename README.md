@@ -1,109 +1,156 @@
-# k-means-paralelo-C
+# K-Means Paralelo em C
 
-Implementação do k-means em C (C99) com três versões comparáveis no mesmo programa:
+Implementação do algoritmo K-Means em C (C99), com seis versões para execução e comparação: sequencial, OpenMP e CUDA, com e sem normalização dos dados.
 
-| Método       | Arquivo                   | Situação                          |
-| ------------ | ------------------------- | --------------------------------- |
-| `sequencial` | `src/kmeans_sequencial.c` | pronto                            |
-| `openmp`     | `src/kmeans_openmp.c`     | cópia do sequencial (a paralelizar) |
-| `cuda`       | `src/kmeans_cuda.c`       | cópia do sequencial (a paralelizar) |
+## Implementações
+
+| Método | Normalização |
+|---|---|
+| `sequencial` | Sim |
+| `openmp` | Sim |
+| `cuda` | Sim |
+| `sequen_s_nor.` | Não |
+| `openmp_s_nor.` | Não |
+| `cuda_s_nor.` | Não |
 
 ## Algoritmo
 
-Agrupa `n` pontos de `m` atributos em `k` clusters. Saída: um rótulo (0 a k-1) por ponto.
+O K-Means agrupa `n` pontos com `m` atributos em `k` clusters.
 
-1. Normalizar cada coluna: `(x − média) / desvio padrão`.
-2. Sortear `k` pontos distintos como centroides iniciais.
-3. Atribuir cada ponto ao centroide mais próximo.
-4. Recalcular cada centroide como a média dos pontos do seu cluster.
-5. Reatribuir os pontos ao centroide mais próximo.
-6. Repetir 4 e 5 até nenhum ponto mudar de cluster.
+1. Normalização dos dados (nas versões com normalização).
+2. Sorteio de `k` pontos distintos para os centroides iniciais.
+3. Atribuição de cada ponto ao centroide mais próximo.
+4. Recalculo dos centroides com base na média dos pontos de cada cluster.
+5. Repetição das etapas de atribuição e atualização até a estabilização dos clusters.
 
-A distância é a euclidiana ao quadrado (sem raiz, pois não muda qual centroide é o mais próximo).
+A distância utilizada é a euclidiana ao quadrado.
 
-## Estrutura
+## Estrutura do projeto
 
-| Arquivo                 | Função                                                        |
-| ----------------------- | ------------------------------------------------------------- |
-| `src/main.c`            | argumentos, execução dos métodos, tempo e tabela              |
-| `src/kmeans.h`          | declara as três versões                                       |
-| `src/kmeans_*.c`        | uma versão do k-means por arquivo                             |
-| `src/help.c` / `help.h` | ler dados, gravar resultado, calcular precisão                |
-| `datasets/`             | `data.txt` (pontos) e `res.txt` (rótulos corretos)            |
-
-
-## Funções (`kmeans_sequencial.c`)
-
-| Passo | Função                              | O que faz                                               |
-| ----- | ----------------------------------- | ------------------------------------------------------- |
-| -     | `get_distancia_euclidiana_quadrada` | distância² entre dois pontos                            |
-| 1     | `normalizar_colunas`                | normaliza cada coluna                                   |
-| 2     | `definir_centroides_iniciais`       | sorteia `k` pontos distintos (`contem_valor`)           |
-| 3     | `definir_particao_inicial`          | primeira atribuição e tamanho dos clusters              |
-| -     | `get_cluster_mais_proximo`          | índice do centroide mais próximo de um ponto            |
-| 4 e 5 | `atualizar_particao`                | uma iteração; devolve `1` se algum ponto mudou          |
-| 6     | `kmeans_sequencial`                 | encadeia tudo e repete até `atualizar_particao` dar `0` |
-
-
-```c
-int* kmeans_xxx(const double* const dados, const int qtd_pontos,
-                const int qtd_dimensoes, const int qtd_clusters);
-```
-
-## Arquivos
-
-- **`data.txt`**: `n` linhas com `m` números separados por espaço.
-- **`res.txt`** (opcional): `n` inteiros, um por linha. Serve para calcular a precisão.
-
-
+| Arquivo | Descrição |
+|---|---|
+| `src/main.c` | Entrada de dados, seleção dos métodos, execução e comparação |
+| `src/kmeans.h` | Declaração das seis implementações |
+| `src/kmeans_sequencial.c` | Implementações sequenciais |
+| `src/kmeans_openMP.c` | Implementações com OpenMP |
+| `src/kmeans_cuda.c` | Implementações com CUDA |
+| `src/help.c` / `help.h` | Leitura de dados, gravação e cálculo de precisão |
+| `datasets/` | Bases de dados e rótulos de referência |
+| `Makefile` | Compilação do projeto |
 
 ## Compilação
 
-```
-make            # Linux
-make windows    # Windows
-```
+No Linux, execute na raiz do projeto:
 
-Executável: `bin/k-means-paralelo-C`.
-
-## Uso
-
-```
-./bin/k-means-paralelo-C <dados> <n> <m> <k> <saida> [ideal|-] [modo] [semente]
+```bash
+make
 ```
 
-| Argumento | Significado                                                            |
-| --------- | ---------------------------------------------------------------------- |
-| `dados`   | arquivo com os pontos                                                  |
-| `n`, `m`  | quantidade de pontos e de atributos                                    |
-| `k`       | quantidade de clusters                                                 |
-| `saida`   | arquivo do resultado (no modo `todos`: `<saida>.<método>`)             |
-| `ideal`   | (opcional) arquivo `res.txt`; use `-` para não informar                |
-| `modo`    | (opcional) `sequencial`, `openmp`, `cuda` ou `todos` (padrão: sequencial) |
-| `semente` | (opcional) semente do sorteio dos centroides (padrão: hora atual)      |
+No Windows, com um compilador compatível com OpenMP:
 
-```
-./bin/k-means-paralelo-C datasets/iris/data.txt 150 4 3 saida.txt datasets/iris/res.txt todos 42
+```bash
+make windows
 ```
 
-## Comparação dos métodos
+Executável gerado:
 
-O modo `todos` roda os três e mostra:
+- Linux: `bin/k-means-paralelo-C`
+- Windows: `bin/k-means-paralelo-C.exe`
 
+## Execução
+
+Inicie o programa sem argumentos:
+
+```bash
+./bin/k-means-paralelo-C
 ```
-Metodo       Tempo (s)    Speedup    Precisao   Rotulos diferentes do sequencial
-sequencial   0.000019     1.00       0.76001    0
-openmp       0.000022     0.84       0.76001    0
-cuda         0.000017     1.11       0.76001    0
+
+O programa apresenta perguntas interativas para configurar os testes.
+
+### 1. Escolha da base de teste
+
+Na primeira pergunta:
+
+- Digite `s` para utilizar a base de teste rápida, preenchendo automaticamente os parâmetros.
+- Pressione `ENTER` para informar os dados manualmente.
+
+**Base de teste rápida:**
+
+| Parâmetro | Valor |
+|---|---|
+| Base | `letter_recognition` |
+| Arquivo | `datasets/letter_recognition/data.txt` |
+| Rótulos de referência | `datasets/letter_recognition/res.txt` |
+| Pontos (`n`) | 20000 |
+| Atributos (`m`) | 16 |
+| Clusters (`k`) | 26 |
+
+### 2. Configuração manual
+
+Caso pressione `ENTER`, informe:
+
+1. Caminho do arquivo de dados.
+2. Quantidade de pontos (`n`).
+3. Quantidade de atributos (`m`).
+4. Quantidade de clusters (`k`).
+5. Arquivo com os rótulos corretos (opcional: pressione `ENTER` para pular).
+6. Arquivo para salvar os resultados (opcional: pressione `ENTER` para não gravar).
+
+### 3. Escolha do método
+
+| Opção | Execução |
+|---|---|
+| `1` | Sequencial |
+| `2` | OpenMP |
+| `3` | CUDA |
+| `4` | Todos os seis métodos |
+
+Na opção `4`, as seis implementações são executadas utilizando a mesma semente para garantir os mesmos centroides iniciais.
+
+### 4. Configurações adicionais
+
+**Threads OpenMP:** informe a quantidade de threads desejada ou pressione `ENTER` para utilizar o padrão (Quantidade de processadores disponíveis para a execução).
+
+**Semente aleatória:** informe um número para reproduzir o sorteio dos centroides iniciais. Pressione `ENTER` para utilizar uma semente baseada no horário atual.
+
+## Comparação dos resultados
+
+Ao finalizar a execução, o programa apresenta uma tabela com:
+
+| Métrica | Descrição |
+|---|---|
+| Método | Implementação executada |
+| Tempo (s) | Tempo de execução em segundos |
+| Speedup | Tempo sequencial com normalização dividido pelo tempo do método |
+| Precisão | Comparação com os rótulos de referência, quando informados |
+| Rótulos diferentes | Quantidade de rótulos diferentes em relação à versão sequencial com normalização |
+
+A comparação dos rótulos utiliza a implementação sequencial com normalização como referência.
+
+## Gravação dos resultados
+
+Se um arquivo de saída for informado:
+
+- Na execução individual, o resultado é gravado no arquivo especificado.
+- Na execução de todos os métodos, o nome do método é acrescentado ao arquivo.
+
+Exemplo:
+
+```text
+resultado.txt.sequencial
+resultado.txt.openmp
+resultado.txt.cuda
+resultado.txt.cuda_s_nor.
+resultado.txt.openmp_s_nor.
+resultado.txt.sequen_s_nor.
 ```
 
-- **Tempo**: tempo real da chamada (inclui a normalização), medido com `omp_get_wtime()`.
-- **Speedup**: tempo do sequencial ÷ tempo do método.
-- **Rótulos diferentes**: deve ser `0`, pois os três partem dos mesmos centroides (`srand(semente)` antes de cada um). Serve para validar as versões paralelas.
-- **Threads OpenMP**: `OMP_NUM_THREADS=4 ./bin/k-means-paralelo-C ...`
+Quando os rótulos de referência são informados (arquivo com os rótulos corretos é informado), o arquivo também registra a precisão calculada.
 
-## Observações
+## Formato dos arquivos
 
-- OpenMP e CUDA ainda são cópias do sequencial (speedup ≈ 1). A versão CUDA, ao usar kernels, deve virar `.cu` e ser compilada com `nvcc`.
-- Cluster vazio gera centroide `NaN` (não tratado).
-- Os `res.txt` de `page_blocks` e `vehicle_silhouettes` estão incompletos; o programa encerra com erro ao lê-los.
+- `data.txt`: contém os pontos, com `m` valores numéricos por linha.
+- `res.txt`: contém os rótulos de referência, um inteiro por ponto.
+
+Os caminhos dos arquivos devem ser informados em relação à raiz do projeto 
+(Exemplo: `datasets/letter_recognition/data.txt`).
