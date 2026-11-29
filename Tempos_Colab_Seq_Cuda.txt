@@ -1,0 +1,135 @@
+==============================================================================
+RESUMO DOS TESTES - GOOGLE COLAB (sequencial, OpenMP e CUDA)
+==============================================================================
+AMBIENTE
+  Plataforma : Google Colab (máquina virtual na nuvem)
+  CPU        : 2 vCPUs
+  GPU        : NVIDIA Tesla T4, 15 GB de memória (driver 580.82.07, CUDA 13.0)
+  Base       : MNIST (dados reais), n = 70000, m = 784, k = 10, semente = 42
+  Execução   : mesma entrada para todos os métodos; testes com 1, 2, 4, 8 e 16
+               threads OpenMP.
+  Compilação : gcc -O2 -std=c11 -fopenmp (main, help, sequencial, OpenMP);
+               nvcc -O2 -arch=sm_75 --fmad=false (kmeans_cuda.cu, para a T4);
+               ligação final com nvcc -Xcompiler=-fopenmp ... -lm
+  CUDA       : 3 kernels (somar_centroides, calcular_media_centroides e
+               reatribuir_pontos), 256 threads por bloco, 1 thread por ponto
+               (1 por cluster no cálculo da média). A normalização e o sorteio
+               dos centroides iniciais continuam sequenciais na CPU.
+ 
+RESULTADOS (versão com normalização)
+  Sequencial : ~104 s (referência, speedup 1,00)
+
+  OpenMP     : 1 thread  = 103,9 s (1,00x)
+               2 threads =  62,3 s (1,68x)
+               4 threads =  63,5 s (1,65x)
+               8 threads =  61,9 s (1,68x)
+              16 threads =  63,5 s (1,64x)
+
+  CUDA       : ~10,5 s (~10x mais rápido que o sequencial)
+
+  Corretude  : sequencial, OpenMP e CUDA geram os mesmos rótulos (0 diferenças).
+ 
+POR QUE O OPENMP NÃO ESCALOU COM O NÚMERO DE THREADS NO COLAB
+  O ganho existe só de 1 para 2 threads e depois fica estável (~62 s). Isso
+  acontece porque a VM do Colab tem apenas 2 vCPUs (!nproc = 2): só 2 threads conseguem
+  executar de verdade ao mesmo tempo. Com 4, 8 ou 16 threads, o sistema só
+  alterna entre elas nos mesmos 2 vCPUs, então não há mais paralelismo real
+  (e há um pequeno custo extra de criar e sincronizar threads). O speedup de
+  1,68x com 2 threads (e não 2,00x) vem de partes não paralelizadas e de
+  sobrecarga de sincronização. A CPU do Colab também é mais lenta que a do
+  PC (sequencial ~104 s contra ~53 s). A escalabilidade do OpenMP está
+  demonstrada no arquivo de testes do PC (até 16 threads); o Colab serve para
+  mostrar o ganho da GPU com CUDA.
+ 
+LEGENDA: "s_nor." = versão sem normalização dos dados.
+==============================================================================
+ 
+
+
+1) Teste 1 - 1 thread
+
+
+Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: Arquivo de dados (ex.: datasets/iris/data.txt): Quantidade de pontos (n): Quantidade de atributos (m): Quantidade de clusters (k): Arquivo com os rótulos corretos, para calcular a precisão (ENTER para pular): Arquivo para gravar o resultado (ENTER para não gravar): Método: 1) sequencial  2) openmp  3) cuda  4) todos (compara os seis)
+Escolha (1-4): Número de threads do OpenMP (ENTER para o padrão): Semente do sorteio dos centroides (ENTER para aleatória): 
+
+semente = 42 | threads OpenMP = 1 | n = 70000, m = 784, k = 10
+Arquivo de dados: /content/sample_data/data.txt
+
+Metodo           Tempo (s)        Speedup        Precisao       Rotulos diferentes do sequencial com normalização
+sequencial       104.303459       1.00           0.36236        0
+openmp           103.863984       1.00           0.36236        0
+cuda             10.451855        9.98           0.36236        0
+cuda_s_nor.      10.553935        9.88           0.40763        54152
+openmp_s_nor.    122.855944       0.85           0.40763        54152
+sequen_s_nor.    124.199146       0.84           0.40763        54152
+
+
+
+2) Teste 1 - 2 threads
+
+Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: Arquivo de dados (ex.: datasets/iris/data.txt): Quantidade de pontos (n): Quantidade de atributos (m): Quantidade de clusters (k): Arquivo com os rótulos corretos, para calcular a precisão (ENTER para pular): Arquivo para gravar o resultado (ENTER para não gravar): Método: 1) sequencial  2) openmp  3) cuda  4) todos (compara os seis)
+Escolha (1-4): Número de threads do OpenMP (ENTER para o padrão): Semente do sorteio dos centroides (ENTER para aleatória): 
+
+semente = 42 | threads OpenMP = 2 | n = 70000, m = 784, k = 10
+Arquivo de dados: /content/sample_data/data.txt
+
+Metodo           Tempo (s)        Speedup        Precisao       Rotulos diferentes do sequencial com normalização
+sequencial       104.456540       1.00           -              0
+openmp           62.318737        1.68           -              0
+cuda             10.471568        9.98           -              0
+cuda_s_nor.      10.563196        9.89           -              54152
+openmp_s_nor.    73.198234        1.43           -              54152
+sequen_s_nor.    124.701602       0.84           -              54152
+
+
+3) Teste 3 - 4 threads
+
+Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: Arquivo de dados (ex.: datasets/iris/data.txt): Quantidade de pontos (n): Quantidade de atributos (m): Quantidade de clusters (k): Arquivo com os rótulos corretos, para calcular a precisão (ENTER para pular): Arquivo para gravar o resultado (ENTER para não gravar): Método: 1) sequencial  2) openmp  3) cuda  4) todos (compara os seis)
+Escolha (1-4): Número de threads do OpenMP (ENTER para o padrão): Semente do sorteio dos centroides (ENTER para aleatória): 
+
+semente = 42 | threads OpenMP = 4 | n = 70000, m = 784, k = 10
+Arquivo de dados: /content/sample_data/data.txt
+
+Metodo           Tempo (s)        Speedup        Precisao       Rotulos diferentes do sequencial com normalização
+sequencial       104.817938       1.00           0.36236        0
+openmp           63.485946        1.65           0.36236        0
+cuda             10.407696        10.07          0.36236        0
+cuda_s_nor.      10.677677        9.82           0.40763        54152
+openmp_s_nor.    74.595953        1.41           0.40763        54152
+sequen_s_nor.    123.626500       0.85           0.40763        54152
+
+
+4) Teste 4 - 8 threads
+
+
+Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: Arquivo de dados (ex.: datasets/iris/data.txt): Quantidade de pontos (n): Quantidade de atributos (m): Quantidade de clusters (k): Arquivo com os rótulos corretos, para calcular a precisão (ENTER para pular): Arquivo para gravar o resultado (ENTER para não gravar): Método: 1) sequencial  2) openmp  3) cuda  4) todos (compara os seis)
+Escolha (1-4): Número de threads do OpenMP (ENTER para o padrão): Semente do sorteio dos centroides (ENTER para aleatória): 
+
+semente = 42 | threads OpenMP = 8 | n = 70000, m = 784, k = 10
+Arquivo de dados: /content/sample_data/data.txt
+
+Metodo           Tempo (s)        Speedup        Precisao       Rotulos diferentes do sequencial com normalização
+sequencial       104.123804       1.00           0.36236        0
+openmp           61.874117        1.68           0.36236        0
+cuda             10.657986        9.77           0.36236        0
+cuda_s_nor.      10.561266        9.86           0.40763        54152
+openmp_s_nor.    72.746877        1.43           0.40763        54152
+sequen_s_nor.    123.063777       0.85           0.40763        54152
+
+
+
+5) Teste 5 - 16 threads
+
+Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: Arquivo de dados (ex.: datasets/iris/data.txt): Quantidade de pontos (n): Quantidade de atributos (m): Quantidade de clusters (k): Arquivo com os rótulos corretos, para calcular a precisão (ENTER para pular): Arquivo para gravar o resultado (ENTER para não gravar): Método: 1) sequencial  2) openmp  3) cuda  4) todos (compara os seis)
+Escolha (1-4): Número de threads do OpenMP (ENTER para o padrão): Semente do sorteio dos centroides (ENTER para aleatória): 
+
+semente = 42 | threads OpenMP = 16 | n = 70000, m = 784, k = 10
+Arquivo de dados: /content/sample_data/data.txt
+
+Metodo           Tempo (s)        Speedup        Precisao       Rotulos diferentes do sequencial com normalização
+sequencial       103.841720       1.00           0.36236        0
+openmp           63.451641        1.64           0.36236        0
+cuda             10.515050        9.88           0.36236        0
+cuda_s_nor.      10.568057        9.83           0.40763        54152
+openmp_s_nor.    73.630392        1.41           0.40763        54152
+sequen_s_nor.    123.262326       0.84           0.40763        54152

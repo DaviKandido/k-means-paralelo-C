@@ -1,17 +1,17 @@
 # K-Means Paralelo em C
 
-Implementação do algoritmo K-Means em C (C99), com seis versões para execução e comparação: sequencial, OpenMP e CUDA, com e sem normalização dos dados.
+Implementação do algoritmo K-Means em C (C99), com seis versões para execução e comparação: sequencial, OpenMP (CPU multicore) e CUDA (GPU), com e sem normalização dos dados.
 
 ## Implementações
 
-| Método | Normalização |
-|---|---|
-| `sequencial` | Sim |
-| `openmp` | Sim |
-| `cuda` | Sim |
-| `sequen_s_nor.` | Não |
-| `openmp_s_nor.` | Não |
-| `cuda_s_nor.` | Não |
+| Método | Execução | Normalização |
+|---|---|---|
+| `sequencial` | CPU, 1 thread | Sim |
+| `openmp` | CPU, várias threads | Sim |
+| `cuda` | GPU NVIDIA | Sim |
+| `sequen_s_nor.` | CPU, 1 thread | Não |
+| `openmp_s_nor.` | CPU, várias threads | Não |
+| `cuda_s_nor.` | GPU NVIDIA | Não |
 
 ## Algoritmo
 
@@ -25,6 +25,22 @@ O K-Means agrupa `n` pontos com `m` atributos em `k` clusters.
 
 A distância utilizada é a euclidiana ao quadrado.
 
+## Paralelização
+
+As mudanças estão comentadas no código-fonte.
+
+**OpenMP (`src/kmeans_openMP.c`):** os pontos são independentes entre si, então o laço de atribuição (ponto → centroide mais próximo) é dividido entre as threads da CPU.
+
+**CUDA (`src/kmeans_cuda.cu`):** três kernels, com 256 threads por bloco:
+
+| Kernel | Thread |
+|---|---|
+| `reatribuir_pontos_kernel` | 1 por ponto |
+| `somar_centroides_kernel` | 1 por ponto |
+| `calcular_media_centroides_kernel` | 1 por cluster |
+
+A normalização e o sorteio dos centroides iniciais continuam sequenciais na CPU, nas três versões.
+
 ## Estrutura do projeto
 
 | Arquivo | Descrição |
@@ -33,7 +49,8 @@ A distância utilizada é a euclidiana ao quadrado.
 | `src/kmeans.h` | Declaração das seis implementações |
 | `src/kmeans_sequencial.c` | Implementações sequenciais |
 | `src/kmeans_openMP.c` | Implementações com OpenMP |
-| `src/kmeans_cuda.c` | Implementações com CUDA |
+| `src/kmeans_cuda.cu` | Implementações com CUDA (GPU) |
+| `src/kmeans_cuda.c` | Cópia em C da versão CUDA, sem GPU (usada em `make`) |
 | `src/help.c` / `help.h` | Leitura de dados, gravação e cálculo de precisão |
 | `datasets/` | Bases de dados e rótulos de referência |
 | `Makefile` | Compilação do projeto |
@@ -46,6 +63,16 @@ No Linux, execute na raiz do projeto:
 make
 ```
 
+Compila com `gcc -O2 -std=c99 -fopenmp`. Nesta versão, os métodos `cuda` usam `kmeans_cuda.c` e rodam apenas na CPU (para máquinas sem GPU NVIDIA).
+
+Para usar a GPU (requer CUDA Toolkit e `nvcc`):
+
+```bash
+make cuda
+```
+
+Compila `kmeans_cuda.cu` com `nvcc -O2 -arch=sm_75 --fmad=false`. O `sm_75` corresponde à Tesla T4 (Google Colab); em outra GPU, ajuste o `-arch` no `Makefile`. O `--fmad=false` mantém o resultado da GPU igual ao da CPU.
+
 No Windows, com um compilador compatível com OpenMP:
 
 ```bash
@@ -55,14 +82,21 @@ make windows
 Executável gerado:
 
 - Linux: `bin/k-means-paralelo-C`
+- Linux, com GPU (`make cuda`): `bin/k-means-paralelo-C-cuda`
 - Windows: `bin/k-means-paralelo-C.exe`
 
 ## Execução
 
-Inicie o programa sem argumentos:
+Inicie o programa:
 
 ```bash
 ./bin/k-means-paralelo-C
+```
+
+ou para make cuda:
+
+```bash
+./bin/k-means-paralelo-C-cuda
 ```
 
 O programa apresenta perguntas interativas para configurar os testes.
@@ -103,9 +137,12 @@ Caso pressione `ENTER`, informe:
 | `1` | Sequencial |
 | `2` | OpenMP |
 | `3` | CUDA |
-| `4` | Todos os seis métodos |
+| `4` | CUDA sem normalização |
+| `5` | OpenMP sem normalização |
+| `6` | Sequencial sem normalização |
+| `7` | Todos os seis métodos |
 
-Na opção `4`, as seis implementações são executadas utilizando a mesma semente para garantir os mesmos centroides iniciais.
+Na opção `7`, as seis implementações são executadas utilizando a mesma semente para garantir os mesmos centroides iniciais.
 
 ### 4. Configurações adicionais
 
@@ -154,3 +191,48 @@ Quando os rótulos de referência são informados (arquivo com os rótulos corre
 
 Os caminhos dos arquivos devem ser informados em relação à raiz do projeto 
 (Exemplo: `datasets/letter_recognition/data.txt`).
+
+## Resultados
+
+**Base dos testes:** MNIST (dados reais), `n = 70000`, `m = 784`, `k = 10`, semente `42`. Os tempos completos estão em `Tempos_PC_Seq_openMP.txt` e `Tempos_Colab_Seq_Cuda.txt`.
+
+**Ambientes:**
+
+| | PC | Google Colab |
+|---|---|---|
+| CPU | AMD Ryzen 7 5700U (8 núcleos / 16 threads) | 2 vCPUs |
+| Memória | 32 GiB | — |
+| GPU | Radeon integrada (sem NVIDIA) | NVIDIA Tesla T4 (15 GB) |
+| Sistema | Zorin OS 18.1 Core | Colab (CUDA 13.0) |
+
+### PC: sequencial e OpenMP (sequencial: ~53 s)
+
+| Threads | Tempo (s) | Speedup |
+|---|---|---|
+| 1 | 53,1 | 1,00 |
+| 2 | 28,4 | 1,88 |
+| 4 | 18,9 | 2,98 |
+| 8 | 11,8 | 4,53 |
+| 16 | 8,9 | 6,04 |
+| 32 | 9,3 | 5,84 |
+| 64 | 8,8 | 6,03 |
+| 128 | 8,7 | 6,11 |
+
+### Colab: sequencial, OpenMP e CUDA (sequencial: ~104 s)
+
+| Método | Tempo (s) | Speedup |
+|---|---|---|
+| OpenMP, 1 thread | 103,9 | 1,00 |
+| OpenMP, 2 threads | 62,3 | 1,68 |
+| OpenMP, 4 threads | 63,5 | 1,65 |
+| OpenMP, 8 threads | 61,9 | 1,68 |
+| OpenMP, 16 threads | 63,5 | 1,64 |
+| CUDA | 10,4 a 10,7 | ~10 |
+
+### Observações
+
+- O OpenMP escala até 16 threads no PC, o total de threads do processador. Acima disso não há ganho. O speedup fica abaixo do ideal por causa do hyper-threading (16 threads em 8 núcleos), da memória e de trechos sequenciais.
+- No Colab o OpenMP estaciona em 2 threads porque a VM tem só 2 vCPUs.
+- A CUDA com a Tesla T4 é cerca de 10x mais rápida que a versão sequencial.
+- Sequencial, OpenMP e CUDA geram os mesmos rótulos (0 diferenças). As versões sem normalização (`_s_nor.`) diferem das versões normalizadas em 54152 rótulos, o que é esperado, pois usam dados diferentes.
+- No PC, a coluna `cuda` roda sem GPU (cópia em C) e não representa desempenho de GPU.
