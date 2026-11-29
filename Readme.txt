@@ -75,6 +75,14 @@ Equivalente manual (Colab, arquivos na mesma pasta):
   nvcc -Xcompiler=-fopenmp main.o help.o kmeans_sequencial.o kmeans_openMP.o \
        kmeans_cuda.o -lm -o kmeans
 
+
+> Observação sobre a base MNIST: o arquivo `data.txt` da base MNIST ultrapassa 100 MB e não pôde ser enviado ao GitHub.
+Por isso, a base está compactada em `.zip`. Antes de executar com a base MNIST, descompacte o arquivo em `datasets/mnist/`
+e deixe `data.txt` e `res.txt` diretamente na raiz dessa pasta, ficando assim:
+
+> - `datasets/mnist/data.txt`
+> - `datasets/mnist/res.txt`
+
 4. EXECUÇÃO
 -----------
 Execute a partir da pasta raiz do projeto (os caminhos dos dados são relativos
@@ -105,9 +113,6 @@ Exemplo (MNIST, todos os métodos, 8 threads, semente 42):
   Escolha: 7
   Número de threads do OpenMP: 8
   Semente: 42
-
-[CONFERIR: o menu acima é o do PC (7 opções). No Colab o menu aparece com 4
- opções (1-4). Manter aqui apenas o que corresponde à versão final entregue.]
 
 A saída é uma tabela com: tempo (s), speedup em relação ao sequencial,
 precisão e número de rótulos diferentes do sequencial.

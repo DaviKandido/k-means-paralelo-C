@@ -192,6 +192,11 @@ Quando os rótulos de referência são informados (arquivo com os rótulos corre
 Os caminhos dos arquivos devem ser informados em relação à raiz do projeto 
 (Exemplo: `datasets/letter_recognition/data.txt`).
 
+> **Observação sobre a base MNIST:** o arquivo `data.txt` da base MNIST ultrapassa 100 MB e não pôde ser enviado ao GitHub. Por isso, a base está compactada em `.zip`. Antes de executar com a base MNIST, descompacte o arquivo em `datasets/mnist/` e deixe `data.txt` e `res.txt` diretamente na raiz dessa pasta, ficando assim:
+>
+> - `datasets/mnist/data.txt`
+> - `datasets/mnist/res.txt`
+
 ## Resultados
 
 **Base dos testes:** MNIST (dados reais), `n = 70000`, `m = 784`, `k = 10`, semente `42`. Os tempos completos estão em `Tempos_PC_Seq_openMP.txt` e `Tempos_Colab_Seq_Cuda.txt`.
