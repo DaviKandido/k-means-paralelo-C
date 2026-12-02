@@ -1,3 +1,30 @@
+/**
+ * @brief Programa principal do projeto de k-means.
+ *
+ * Nomes: Davi Cândido de Almeida - 857859
+ * 				Vitor Leite Setragni - 857043
+ *
+ * RESULTADOS:
+  
+	obs:(versão com normalização no PC próprio)
+  Sequencial : ~53 s (referência, speedup 1,00)
+
+  OpenMP     : 1 thread  = 53,1 s (1,00x)
+               2 threads = 28,4 s (1,88x)
+               4 threads = 18,9 s (2,98x)
+               8 threads = 11,8 s (4,53x)
+              16 threads =  8,9 s (6,04x)
+              32 threads =  9,3 s (5,84x)
+              64 threads =  8,8 s (6,03x)
+             128 threads =  8,7 s (6,11x)
+
+	RESULTADOS (versão com normalização no Colab)
+  Sequencial : ~104 s (referência, speedup 1,00)
+
+  CUDA       : ~10,5 s (~10x mais rápido que o sequencial)
+ */
+
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -8,7 +35,6 @@
 #include "help.h"
 #include "kmeans.h"
 
-// Todas as versões do k-means têm esta mesma assinatura
 typedef int* (*FuncaoKMeans)(const double* const, const int, const int, const int);
 
 // ---------- Base de teste rápida ----------

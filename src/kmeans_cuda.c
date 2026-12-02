@@ -1,6 +1,3 @@
-// CUDA: por enquanto esta é uma cópia da versão sequencial (CPU). Paralelize aqui. Quando passar a usar
-// kernels, renomeie para kmeans_cuda.cu e compile com nvcc.
-
 #include "kmeans.h"
 
 // Calcula a distância euclidiana ao quadrado entre dois pontos (ponto_a e ponto_b) de dimensão qtd_dimensoes
