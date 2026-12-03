@@ -1,8 +1,8 @@
 /**
  * @brief Programa principal do projeto de k-means.
  *
- * Nomes: Davi Cândido de Almeida - 857859
- *        Vitor Leite Setragni - 857043
+ * @authors: Davi Cândido de Almeida - 857859
+ *           Vitor Leite Setragni - 857043
  *
  * RESULTADOS:
  *
@@ -18,9 +18,14 @@
  *             64 threads =  9,7 s (9,41x)
  *
  * RESULTADOS (versão com normalização no Colab)
- * Sequencial : ~104 s (referência, speedup 1,00)
+ * Sequencial : ~156,7 s (referência, speedup 1,00)
  *
- * CUDA       : ~10,5 s (~10x mais rápido que o sequencial)
+ * OpenMP     : 1 thread  = 86,0 s (1,82x)
+ *              2 threads = 53,9 s (2,92x)
+ *              4 threads = 53,9 s (2,90x)
+ *              8 threads = 54,7 s (2,87x)
+ *
+ * CUDA       : ~13,4 s (~11,66x mais rápido que o sequencial)
  */
 
 

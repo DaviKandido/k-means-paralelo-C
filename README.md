@@ -62,6 +62,7 @@ No Linux, execute na raiz do projeto:
 ```bash
 make
 
+
 ```
 
 Compila com `gcc -O2 -std=c99 -fopenmp`. Nesta versão, os métodos `cuda` usam `kmeans_cuda.c` e rodam apenas na CPU (para máquinas sem GPU NVIDIA).
@@ -71,6 +72,7 @@ Para usar a GPU (requer CUDA Toolkit e `nvcc`):
 ```bash
 make cuda
 
+
 ```
 
 Compila `kmeans_cuda.cu` com `nvcc -O2 -arch=sm_75 --fmad=false`. O `sm_75` corresponde à Tesla T4 (Google Colab); em outra GPU, ajuste o `-arch` no `Makefile`. O `--fmad=false` mantém o resultado da GPU igual ao da CPU.
@@ -79,6 +81,7 @@ No Windows, com um compilador compatível com OpenMP:
 
 ```bash
 make windows
+
 
 ```
 
@@ -95,12 +98,14 @@ Inicie o programa:
 ```bash
 ./bin/k-means-paralelo-C
 
+
 ```
 
 ou para make cuda:
 
 ```bash
 ./bin/k-means-paralelo-C-cuda
+
 
 ```
 
@@ -186,6 +191,7 @@ resultado.txt.cuda_s_nor.
 resultado.txt.openmp_s_nor.
 resultado.txt.sequen_s_nor.
 
+
 ```
 
 Quando os rótulos de referência são informados (arquivo com os rótulos corretos é informado), o arquivo também registra a precisão calculada.
@@ -229,21 +235,20 @@ Os caminhos dos arquivos devem ser informados em relação à raiz do projeto
 | 32 | 9,46 | 9,64 |
 | 64 | 9,68 | 9,41 |
 
-### Colab: sequencial, OpenMP e CUDA (sequencial: ~104 s)
+### Colab: sequencial, OpenMP e CUDA (sequencial: ~156,7 s)
 
 | Método | Tempo (s) | Speedup |
 | --- | --- | --- |
-| OpenMP, 1 thread | 103,9 | 1,00 |
-| OpenMP, 2 threads | 62,3 | 1,68 |
-| OpenMP, 4 threads | 63,5 | 1,65 |
-| OpenMP, 8 threads | 61,9 | 1,68 |
-| OpenMP, 16 threads | 63,5 | 1,64 |
-| CUDA | 10,4 a 10,7 | ~10 |
+| OpenMP, 1 thread | 85,96 | 1,82 |
+| OpenMP, 2 threads | 53,87 | 2,92 |
+| OpenMP, 4 threads | 53,94 | 2,90 |
+| OpenMP, 8 threads | 54,68 | 2,87 |
+| CUDA | 13,37 a 13,54 | ~11,66 |
 
 ### Observações
 
 * Mesmo com 1 thread, o OpenMP já atinge 1,82x de speedup no PC (46,89 s contra 85,20 s do sequencial) graças à vetorização SIMD. O maior ganho vai até 8 threads (8 núcleos físicos, 7,84x), atingindo o pico de 9,64x (9,46 s) em 32 threads e estabilizando em 64 threads. O speedup fica abaixo do ideal por causa do hyper-threading (16 threads em 8 núcleos), da memória e de trechos sequenciais.
-* No Colab o OpenMP estaciona em 2 threads porque a VM tem só 2 vCPUs.
-* A CUDA com a Tesla T4 é cerca de 10x mais rápida que a versão sequencial.
+* No Colab o OpenMP já atinge 1,82x com 1 thread (SIMD) e sobe para 2,92x com 2 threads (53,87 s), estacionando aí porque a VM tem só 2 vCPUs.
+* A CUDA com a Tesla T4 (~13,4 s) é cerca de 11,66x mais rápida que a versão sequencial (~156,7 s).
 * Sequencial, OpenMP e CUDA geram os mesmos rótulos (0 diferenças). As versões sem normalização (`_s_nor.`) diferem das versões normalizadas em 54456 rótulos (semente 7), o que é esperado, pois usam dados diferentes.
 * No PC, a coluna `cuda` roda sem GPU (cópia em C) e não representa desempenho de GPU.

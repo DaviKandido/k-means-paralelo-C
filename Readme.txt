@@ -135,13 +135,14 @@ PC (AMD Ryzen 7 5700U, 8 núcleos / 16 threads, 32 GB, sem GPU NVIDIA):
   trechos sequenciais.
 
 Google Colab (2 vCPUs, GPU Tesla T4):
-  Sequencial ~104 s.
-  OpenMP: 2 threads 1,68x (62 s); 4, 8 e 16 threads ficam em ~62 s, porque a
-          VM só tem 2 vCPUs.
-  CUDA: ~10,5 s, cerca de 10x mais rápido que o sequencial.
+  Sequencial ~156,7 s (média).
+  OpenMP: 1 thread 1,82x (85,96 s) | 2 threads 2,92x (53,87 s);
+          4 e 8 threads ficam em ~53,9 s a ~54,7 s (~2,90x), porque a VM só
+          tem 2 vCPUs.
+  CUDA: ~13,4 s, cerca de 11,66x mais rápido que o sequencial.
 
 Conclusão: o OpenMP escala conforme os núcleos disponíveis (PC) e a GPU
-entrega o maior ganho (~10x no Colab). Em todos os casos, sequencial, OpenMP e
+entrega o maior ganho (~11,66x no Colab). Em todos os casos, sequencial, OpenMP e
 CUDA geram os mesmos rótulos (0 diferenças), o que valida as versões paralelas.
 
 Obs: No PC, a versão CUDA não dispoem de GPU NVIDIA e roda sem aceleração (~ sequencial)
