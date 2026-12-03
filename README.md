@@ -39,7 +39,7 @@ As mudanças estão comentadas no código-fonte.
 | `somar_centroides_kernel` | 1 por ponto |
 | `calcular_media_centroides_kernel` | 1 por cluster |
 
-A normalização e o sorteio dos centroides iniciais continuam sequenciais na CPU, nas três versões.
+O sorteio dos centroides iniciais continuam sequenciais na CPU, nas três versões.
 
 ## Estrutura do projeto
 
