@@ -2,26 +2,25 @@
  * @brief Programa principal do projeto de k-means.
  *
  * Nomes: Davi Cândido de Almeida - 857859
- * 				Vitor Leite Setragni - 857043
+ *        Vitor Leite Setragni - 857043
  *
  * RESULTADOS:
-  
-	obs:(versão com normalização no PC próprio)
-  Sequencial : ~53 s (referência, speedup 1,00)
-
-  OpenMP     : 1 thread  = 53,1 s (1,00x)
-               2 threads = 28,4 s (1,88x)
-               4 threads = 18,9 s (2,98x)
-               8 threads = 11,8 s (4,53x)
-              16 threads =  8,9 s (6,04x)
-              32 threads =  9,3 s (5,84x)
-              64 threads =  8,8 s (6,03x)
-             128 threads =  8,7 s (6,11x)
-
-	RESULTADOS (versão com normalização no Colab)
-  Sequencial : ~104 s (referência, speedup 1,00)
-
-  CUDA       : ~10,5 s (~10x mais rápido que o sequencial)
+ *
+ * obs:(versão com normalização no PC próprio)
+ * Sequencial : ~89,1 s (referência, speedup 1,00)
+ *
+ * OpenMP     : 1 thread  = 46,9 s (1,82x)
+ *              2 threads = 28,0 s (3,12x)
+ *              4 threads = 16,7 s (5,35x)
+ *              8 threads = 11,5 s (7,84x)
+ *             16 threads = 10,6 s (8,44x)
+ *             32 threads =  9,5 s (9,64x)
+ *             64 threads =  9,7 s (9,41x)
+ *
+ * RESULTADOS (versão com normalização no Colab)
+ * Sequencial : ~104 s (referência, speedup 1,00)
+ *
+ * CUDA       : ~10,5 s (~10x mais rápido que o sequencial)
  */
 
 
@@ -46,8 +45,8 @@ typedef int* (*FuncaoKMeans)(const double* const, const int, const int, const in
 #define BASE_TESTE_K 10
 
 #define QTD_METODOS 6
-static const char *nomes_metodos[QTD_METODOS] = {"sequencial", "openmp", "cuda", "cuda_s_nor.", "openmp_s_nor.", "sequen_s_nor."};
-static const FuncaoKMeans funcoes_metodos[QTD_METODOS] = {kmeans_sequencial, kmeans_openmp, kmeans_cuda, kmeans_cuda_sem_normalizacao, kmeans_openmp_sem_normalizacao, kmeans_sequencial_sem_normalizacao};
+static const char *nomes_metodos[QTD_METODOS] = {"sequencial","sequen_s_nor.", "openmp", "openmp_s_nor.", "cuda", "cuda_s_nor."};
+static const FuncaoKMeans funcoes_metodos[QTD_METODOS] = {kmeans_sequencial, kmeans_sequencial_sem_normalizacao, kmeans_openmp, kmeans_openmp_sem_normalizacao, kmeans_cuda, kmeans_cuda_sem_normalizacao};
 
 // Lê uma linha digitada no teclado
 static void ler_linha(char *texto, int tamanho) {
@@ -104,12 +103,17 @@ int main(void) {
 		perguntar_texto("Arquivo para gravar o resultado (ENTER para não gravar): ", arquivo_saida, sizeof(arquivo_saida));
 	}
 
-	puts("Método: 1) sequencial  2) openmp  3) cuda  4) Cuda s/normalização 5) OpenMP s/normalização 6) sequencial s/normalização  7) todos (compara todos)");
-	const int opcao = perguntar_inteiro("Escolha (1-7): ", 1, 7);
-	const int todos = (opcao == 7);
+	puts("Método: 1) Sequencial   2) Sequencial s/normalização  3) Openmp  4) OpenMP s/normalização  5) Cuda  6) Cuda s/normalização  7) todos (compara todos) 8) Todos PC (SEM CUDA)");
+	const int opcao = perguntar_inteiro("Escolha (1-8): ", 1, 8);
+	const int todos = (opcao == 7 || opcao == 8);
 	const int metodo_escolhido = opcao - 1; // posição em nomes_metodos (só vale quando não é "todos")
 
-	if (todos || metodo_escolhido == 1) {
+	int MENO_METODOS = 0;
+	if (opcao == 8) {
+		MENO_METODOS = 2;
+	}
+
+	if (todos || metodo_escolhido == 2 || metodo_escolhido == 3) {
 		perguntar_texto("Número de threads do OpenMP (ENTER para o padrão): ", resposta, sizeof(resposta));
 		if (atoi(resposta) > 0) omp_set_num_threads(atoi(resposta));
 	}
@@ -134,7 +138,7 @@ int main(void) {
 	// Executa cada método escolhido. Antes de cada um, srand(semente) garante os MESMOS centroides iniciais.
 	int *rotulos[QTD_METODOS] = {NULL, NULL, NULL};
 	double tempos[QTD_METODOS] = {0.0, 0.0, 0.0};
-	for (int i = 0; i < QTD_METODOS; ++i) {
+	for (int i = 0; i < QTD_METODOS - MENO_METODOS; ++i) {
 		if (!todos && i != metodo_escolhido) continue;
 		srand(semente);
 		const double inicio = omp_get_wtime(); // tempo real (clock() somaria o tempo de todas as threads)
@@ -150,7 +154,7 @@ int main(void) {
 	printf("\n\nsemente = %u | threads OpenMP = %d | n = %d, m = %d, k = %d\n", semente, omp_get_max_threads(), n, m, k);
 	printf("Arquivo de dados: %s\n\n", arquivo_dados);
 	printf("%-16s %-16s %-14s %-14s %s\n", "Metodo", "Tempo (s)", "Speedup", "Precisao", "Rotulos diferentes do sequencial com normalização");
-	for (int i = 0; i < QTD_METODOS; ++i) {
+	for (int i = 0; i < QTD_METODOS - MENO_METODOS; ++i) {
 		if (!rotulos[i]) continue;
 		printf("%-16s %-16.6f", nomes_metodos[i], tempos[i]);
 		if (rotulos[0]) printf(" %-14.2f", tempos[0] / tempos[i]);
@@ -164,7 +168,7 @@ int main(void) {
 	// ---------- Gravação ----------
 	// Grava o resultado de cada método (no modo "todos" o nome do método é acrescentado ao arquivo)
 	if (arquivo_saida[0] != '\0') {
-		for (int i = 0; i < QTD_METODOS; ++i) {
+		for (int i = 0; i < QTD_METODOS - MENO_METODOS; ++i) {
 			if (!rotulos[i]) continue;
 			char nome_saida[1100];
 			if (todos) snprintf(nome_saida, sizeof(nome_saida), "%s.%s", arquivo_saida, nomes_metodos[i]);
@@ -174,7 +178,7 @@ int main(void) {
 		}
 	}
 
-	for (int i = 0; i < QTD_METODOS; ++i) free(rotulos[i]);
+	for (int i = 0; i < QTD_METODOS - MENO_METODOS; ++i) free(rotulos[i]);
 	free(ideal);
 	free(x);
 	return 0;

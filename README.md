@@ -61,6 +61,7 @@ No Linux, execute na raiz do projeto:
 
 ```bash
 make
+
 ```
 
 Compila com `gcc -O2 -std=c99 -fopenmp`. Nesta versão, os métodos `cuda` usam `kmeans_cuda.c` e rodam apenas na CPU (para máquinas sem GPU NVIDIA).
@@ -69,6 +70,7 @@ Para usar a GPU (requer CUDA Toolkit e `nvcc`):
 
 ```bash
 make cuda
+
 ```
 
 Compila `kmeans_cuda.cu` com `nvcc -O2 -arch=sm_75 --fmad=false`. O `sm_75` corresponde à Tesla T4 (Google Colab); em outra GPU, ajuste o `-arch` no `Makefile`. O `--fmad=false` mantém o resultado da GPU igual ao da CPU.
@@ -77,13 +79,14 @@ No Windows, com um compilador compatível com OpenMP:
 
 ```bash
 make windows
+
 ```
 
 Executável gerado:
 
-- Linux: `bin/k-means-paralelo-C`
-- Linux, com GPU (`make cuda`): `bin/k-means-paralelo-C-cuda`
-- Windows: `bin/k-means-paralelo-C.exe`
+* Linux: `bin/k-means-paralelo-C`
+* Linux, com GPU (`make cuda`): `bin/k-means-paralelo-C-cuda`
+* Windows: `bin/k-means-paralelo-C.exe`
 
 ## Execução
 
@@ -91,12 +94,14 @@ Inicie o programa:
 
 ```bash
 ./bin/k-means-paralelo-C
+
 ```
 
 ou para make cuda:
 
 ```bash
 ./bin/k-means-paralelo-C-cuda
+
 ```
 
 O programa apresenta perguntas interativas para configurar os testes.
@@ -105,13 +110,13 @@ O programa apresenta perguntas interativas para configurar os testes.
 
 Na primeira pergunta:
 
-- Digite `s` para utilizar a base de teste rápida, preenchendo automaticamente os parâmetros.
-- Pressione `ENTER` para informar os dados manualmente.
+* Digite `s` para utilizar a base de teste rápida, preenchendo automaticamente os parâmetros.
+* Pressione `ENTER` para informar os dados manualmente.
 
 **Base de teste rápida:**
 
 | Parâmetro | Valor |
-|---|---|
+| --- | --- |
 | Base | `letter_recognition` |
 | Arquivo | `datasets/letter_recognition/data.txt` |
 | Rótulos de referência | `datasets/letter_recognition/res.txt` |
@@ -133,7 +138,7 @@ Caso pressione `ENTER`, informe:
 ### 3. Escolha do método
 
 | Opção | Execução |
-|---|---|
+| --- | --- |
 | `1` | Sequencial |
 | `2` | OpenMP |
 | `3` | CUDA |
@@ -155,7 +160,7 @@ Na opção `7`, as seis implementações são executadas utilizando a mesma seme
 Ao finalizar a execução, o programa apresenta uma tabela com:
 
 | Métrica | Descrição |
-|---|---|
+| --- | --- |
 | Método | Implementação executada |
 | Tempo (s) | Tempo de execução em segundos |
 | Speedup | Tempo sequencial com normalização dividido pelo tempo do método |
@@ -168,8 +173,8 @@ A comparação dos rótulos utiliza a implementação sequencial com normalizaç
 
 Se um arquivo de saída for informado:
 
-- Na execução individual, o resultado é gravado no arquivo especificado.
-- Na execução de todos os métodos, o nome do método é acrescentado ao arquivo.
+* Na execução individual, o resultado é gravado no arquivo especificado.
+* Na execução de todos os métodos, o nome do método é acrescentado ao arquivo.
 
 Exemplo:
 
@@ -180,53 +185,54 @@ resultado.txt.cuda
 resultado.txt.cuda_s_nor.
 resultado.txt.openmp_s_nor.
 resultado.txt.sequen_s_nor.
+
 ```
 
 Quando os rótulos de referência são informados (arquivo com os rótulos corretos é informado), o arquivo também registra a precisão calculada.
 
 ## Formato dos arquivos
 
-- `data.txt`: contém os pontos, com `m` valores numéricos por linha.
-- `res.txt`: contém os rótulos de referência, um inteiro por ponto.
+* `data.txt`: contém os pontos, com `m` valores numéricos por linha.
+* `res.txt`: contém os rótulos de referência, um inteiro por ponto.
 
-Os caminhos dos arquivos devem ser informados em relação à raiz do projeto 
+Os caminhos dos arquivos devem ser informados em relação à raiz do projeto
 (Exemplo: `datasets/letter_recognition/data.txt`).
 
 > **Observação sobre a base MNIST:** o arquivo `data.txt` da base MNIST ultrapassa 100 MB e não pôde ser enviado ao GitHub. Por isso, a base está compactada em `.zip`. Antes de executar com a base MNIST, descompacte o arquivo em `datasets/mnist/` e deixe `data.txt` e `res.txt` diretamente na raiz dessa pasta, ficando assim:
->
-> - `datasets/mnist/data.txt`
-> - `datasets/mnist/res.txt`
+> * `datasets/mnist/data.txt`
+> * `datasets/mnist/res.txt`
+> 
+> 
 
 ## Resultados
 
-**Base dos testes:** MNIST (dados reais), `n = 70000`, `m = 784`, `k = 10`, semente `42`. Os tempos completos estão em `Tempos_PC_Seq_openMP.txt` e `Tempos_Colab_Seq_Cuda.txt`.
+**Base dos testes:** MNIST (dados reais), `n = 70000`, `m = 784`, `k = 10`, semente `7`. Os tempos completos estão em `Tempos_PC_Seq_openMP.txt` e `Tempos_Colab_Seq_Cuda.txt`.
 
 **Ambientes:**
 
-| | PC | Google Colab |
-|---|---|---|
+|  | PC | Google Colab |
+| --- | --- | --- |
 | CPU | AMD Ryzen 7 5700U (8 núcleos / 16 threads) | 2 vCPUs |
 | Memória | 32 GiB | — |
 | GPU | Radeon integrada (sem NVIDIA) | NVIDIA Tesla T4 (15 GB) |
 | Sistema | Zorin OS 18.1 Core | Colab (CUDA 13.0) |
 
-### PC: sequencial e OpenMP (sequencial: ~53 s)
+### PC: sequencial e OpenMP (sequencial: ~89,1 s)
 
 | Threads | Tempo (s) | Speedup |
-|---|---|---|
-| 1 | 53,1 | 1,00 |
-| 2 | 28,4 | 1,88 |
-| 4 | 18,9 | 2,98 |
-| 8 | 11,8 | 4,53 |
-| 16 | 8,9 | 6,04 |
-| 32 | 9,3 | 5,84 |
-| 64 | 8,8 | 6,03 |
-| 128 | 8,7 | 6,11 |
+| --- | --- | --- |
+| 1 | 46,89 | 1,82 |
+| 2 | 28,03 | 3,12 |
+| 4 | 16,70 | 5,35 |
+| 8 | 11,48 | 7,84 |
+| 16 | 10,63 | 8,44 |
+| 32 | 9,46 | 9,64 |
+| 64 | 9,68 | 9,41 |
 
 ### Colab: sequencial, OpenMP e CUDA (sequencial: ~104 s)
 
 | Método | Tempo (s) | Speedup |
-|---|---|---|
+| --- | --- | --- |
 | OpenMP, 1 thread | 103,9 | 1,00 |
 | OpenMP, 2 threads | 62,3 | 1,68 |
 | OpenMP, 4 threads | 63,5 | 1,65 |
@@ -236,8 +242,8 @@ Os caminhos dos arquivos devem ser informados em relação à raiz do projeto
 
 ### Observações
 
-- O OpenMP escala até 16 threads no PC, o total de threads do processador. Acima disso não há ganho. O speedup fica abaixo do ideal por causa do hyper-threading (16 threads em 8 núcleos), da memória e de trechos sequenciais.
-- No Colab o OpenMP estaciona em 2 threads porque a VM tem só 2 vCPUs.
-- A CUDA com a Tesla T4 é cerca de 10x mais rápida que a versão sequencial.
-- Sequencial, OpenMP e CUDA geram os mesmos rótulos (0 diferenças). As versões sem normalização (`_s_nor.`) diferem das versões normalizadas em 54152 rótulos, o que é esperado, pois usam dados diferentes.
-- No PC, a coluna `cuda` roda sem GPU (cópia em C) e não representa desempenho de GPU.
+* Mesmo com 1 thread, o OpenMP já atinge 1,82x de speedup no PC (46,89 s contra 85,20 s do sequencial) graças à vetorização SIMD. O maior ganho vai até 8 threads (8 núcleos físicos, 7,84x), atingindo o pico de 9,64x (9,46 s) em 32 threads e estabilizando em 64 threads. O speedup fica abaixo do ideal por causa do hyper-threading (16 threads em 8 núcleos), da memória e de trechos sequenciais.
+* No Colab o OpenMP estaciona em 2 threads porque a VM tem só 2 vCPUs.
+* A CUDA com a Tesla T4 é cerca de 10x mais rápida que a versão sequencial.
+* Sequencial, OpenMP e CUDA geram os mesmos rótulos (0 diferenças). As versões sem normalização (`_s_nor.`) diferem das versões normalizadas em 54456 rótulos (semente 7), o que é esperado, pois usam dados diferentes.
+* No PC, a coluna `cuda` roda sem GPU (cópia em C) e não representa desempenho de GPU.

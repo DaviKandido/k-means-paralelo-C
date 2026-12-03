@@ -106,13 +106,13 @@ O programa é interativo e pergunta, nesta ordem:
        6) sequencial sem normalização
        7) todos (executa e compara todos)
   3) Número de threads do OpenMP (ENTER para o padrão)
-  4) Semente do sorteio dos centroides (ENTER para aleatória; usamos 42)
+  4) Semente do sorteio dos centroides (ENTER para aleatória; usamos 7)
 
-Exemplo (MNIST, todos os métodos, 8 threads, semente 42):
+Exemplo (MNIST, todos os métodos, 8 threads, semente 7):
   Usar a base de teste rápida? s
   Escolha: 7
   Número de threads do OpenMP: 8
-  Semente: 42
+  Semente: 7
 
 A saída é uma tabela com: tempo (s), speedup em relação ao sequencial,
 precisão e número de rótulos diferentes do sequencial.
@@ -123,12 +123,16 @@ Detalhes completos nos arquivos Tempos_PC_Seq_openMP.txt e
 Tempos_Colab_Seq_Cuda.txt.
 
 PC (AMD Ryzen 7 5700U, 8 núcleos / 16 threads, 32 GB, sem GPU NVIDIA):
-  Sequencial ~53 s.
-  OpenMP: 2 threads 1,88x | 4 threads 2,98x | 8 threads 4,53x |
-          16 threads 6,04x (8,9 s). Acima de 16 threads não há ganho (~6x),
-          pois 16 é o limite de threads do processador.
-  O OpenMP escala até o limite de hardware; o speedup fica abaixo do ideal
-  por causa do hyper-threading, da memória e dos trechos sequenciais.
+  Sequencial ~89,1 s (média).
+  OpenMP: 1 thread 1,82x (46,89 s) | 2 threads 3,12x (28,03 s) |
+          4 threads 5,35x (16,70 s) | 8 threads 7,84x (11,48 s) |
+          16 threads 8,44x (10,63 s) | 32 threads 9,64x (9,46 s).
+          Acima de 32 threads não há ganho (64 threads: 9,41x / 9,68 s),
+          pois o hardware já atingiu sua saturação.
+  O OpenMP escala conforme o limite de hardware (já partindo de 1,82x com 1
+  thread pela vetorização SIMD); o speedup fica abaixo do linear ideal por
+  causa do hyper-threading (8 núcleos físicos / 16 threads), da memória e dos
+  trechos sequenciais.
 
 Google Colab (2 vCPUs, GPU Tesla T4):
   Sequencial ~104 s.
@@ -139,4 +143,6 @@ Google Colab (2 vCPUs, GPU Tesla T4):
 Conclusão: o OpenMP escala conforme os núcleos disponíveis (PC) e a GPU
 entrega o maior ganho (~10x no Colab). Em todos os casos, sequencial, OpenMP e
 CUDA geram os mesmos rótulos (0 diferenças), o que valida as versões paralelas.
-No PC, a versão CUDA não tem GPU NVIDIA e roda sem aceleração (~ sequencial).
+
+Obs: No PC, a versão CUDA não dispoem de GPU NVIDIA e roda sem aceleração (~ sequencial)
+por isso os testes de cuda foram feitos separadamente no colab.

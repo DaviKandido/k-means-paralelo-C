@@ -2,50 +2,78 @@
 
 // Calcula a distância euclidiana ao quadrado entre dois pontos (ponto_a e ponto_b) de dimensão qtd_dimensoes
 static double get_distancia_euclidiana_quadrada(const double *ponto_a, const double *ponto_b, int qtd_dimensoes){
-  double diferenca, soma = 0.0;
-  for (; qtd_dimensoes > 0; --qtd_dimensoes) {
-    diferenca = *ponto_a - *ponto_b;
+  double soma = 0.0;
+
+  /**
+   * Paralelizado:
+   * 1) Laço que calcula a distância euclidiana ao quadrado entre dois pontos (ponto_a e ponto_b) de dimensão qtd_dimensoes
+   * 2) A diretiva `#pragma omp simd reduction(+:soma)` foi utilizada para permitir a vetorização do laço e garantir que a soma seja corretamente acumulada
+   * 3) simd autoriza explicitamento o compilador a realizar essas somas parciais nos canais vetoriais
+   */
+  #pragma omp simd reduction(+:soma)
+  for (int d = 0; d < qtd_dimensoes; ++d) {
+    const double diferenca = ponto_a[d] - ponto_b[d];
     soma += diferenca * diferenca;
-    ++ponto_a;
-    ++ponto_b;
   }
   return soma;
 }
 
 // Normaliza os dados (matriz qtd_pontos x qtd_dimensoes): (valor - média) / desvio padrão, coluna por coluna
 static void normalizar_colunas(double* const dados, const int qtd_pontos, const int qtd_dimensoes){
-  // Aponta para a posição logo após a matriz armazenada em sequência.
-  const double* const fim = dados + qtd_pontos * qtd_dimensoes;
-  int j;
 
-  /**
-   * Paralelizado:
-   * 1) O laço que percorre cada coluna (dimensão) dos dados
-   * 2) Cada thread calcula a média e o desvio padrão de uma coluna e normaliza os valores dessa coluna
-   * 3) Não há dependência entre as colunas, então cada thread pode trabalhar em uma coluna diferente sem interferir nas outras.
-   */
+  double *media = (double*)calloc(qtd_dimensoes, sizeof(double));
+  double *fator = (double*)calloc(qtd_dimensoes, sizeof(double)); // acumula soma dos quadrados e depois guarda 1/desvio
 
-  #pragma omp parallel for
-  for (j = 0; j < qtd_dimensoes; ++j) {
-    double valor, desvio_padrao, media = 0.0, media_dos_quadrados = 0.0, *ponteiro;
-    // Acumula os valores da coluna e seus quadrados.
-    for (ponteiro = dados + j; ponteiro < fim; ponteiro += qtd_dimensoes) {
-      valor = *ponteiro;
-      media += valor;
-      media_dos_quadrados += valor * valor;
+
+  #pragma omp parallel
+  {
+    /**
+     * Paralelizado:
+     * 1) Acumula somas e somas dos quadrados percorrendo os PONTOS em paralelo
+     */
+    
+    #pragma omp for reduction(+:media[:qtd_dimensoes], fator[:qtd_dimensoes])
+    for (int i = 0; i < qtd_pontos; ++i) {
+      const double *ponto = dados + i * qtd_dimensoes;
+      for (int j = 0; j < qtd_dimensoes; ++j) {
+        const double valor = ponto[j];
+        media[j] += valor;
+        fator[j] += valor * valor;
+      }
     }
-    // Calcula a média e a média dos quadrados da coluna (até aqui eram somas).
-    media_dos_quadrados /= qtd_pontos;
-    media /= qtd_pontos;
-    // Calcula o inverso do desvio padrão; evita divisão por zero em coluna constante.
-    desvio_padrao = fabs(media_dos_quadrados - media * media);
-    if (desvio_padrao == 0.0) desvio_padrao = 1.0;
-    desvio_padrao = 1.0 / sqrt(desvio_padrao);
-    // Centraliza os valores pela média e os escala pelo desvio padrão.
-    for (ponteiro = dados + j; ponteiro < fim; ponteiro += qtd_dimensoes) {
-      *ponteiro = (*ponteiro - media) * desvio_padrao;
+
+
+    //Calcula média e inverso do desvio padrão para cada coluna
+    // A primeira thread que chegar aqui faz o cálculo, as outras esperam (single)
+    #pragma omp single
+    {
+      for (int j = 0; j < qtd_dimensoes; ++j) {
+        const double m = media[j] / qtd_pontos;
+        const double mq = fator[j] / qtd_pontos;
+        double desvio = fabs(mq - m * m);
+        if (desvio == 0.0) desvio = 1.0;
+        media[j] = m;
+        fator[j] = 1.0 / sqrt(desvio);
+      }
     }
+
+    
+    /**
+     * Paralelizado:
+     * 3) Normaliza todos os pontos em paralelo (cada thread escreve em linhas exclusivas: zero false sharing)
+     */
+    #pragma omp for
+    for (int i = 0; i < qtd_pontos; ++i) {
+      double *ponto = dados + i * qtd_dimensoes;
+      #pragma omp simd
+      for (int j = 0; j < qtd_dimensoes; ++j) {
+        ponto[j] = (ponto[j] - media[j]) * fator[j];
+      }
+    }
+
   }
+  free(media);
+  free(fator);
 }
 
 // Verifica se 'valor' aparece entre os 'tamanho' primeiros elementos de 'lista'.
@@ -121,52 +149,68 @@ static int* definir_particao_inicial(const double* const dados, const double* co
 // Retorna 1 se algum ponto mudou de cluster (continua iterando) e 0 se nada mudou (terminou).
 static char atualizar_particao(const double* const dados, double* const centroides, int* const rotulos, int* const qtd_por_cluster, const int qtd_pontos, const int qtd_dimensoes, const int qtd_clusters){
   memset(centroides, 0, qtd_clusters * qtd_dimensoes * sizeof(double));
-  int i, j;
-
-
-  /**
-   * Paralelizado:
-   * 1) O laço que soma os pontos de cada cluster dentro do centroide
-   * 2) A diretiva `reduction(+:centroides[:qtd_clusters*qtd_dimensoes])` foi utilizada para garantir que a soma dos pontos em cada cluster seja corretamente acumulada
-   *    mesmo quando múltiplas threads estão atualizando o vetor `centroides`
-   */
-  #pragma omp parallel for reduction(+:centroides[:qtd_clusters*qtd_dimensoes])
-  for (i = 0; i < qtd_pontos; ++i) {
-
-    double* const centroide_do_cluster = centroides + rotulos[i] * qtd_dimensoes;
-    const double* const ponto = dados + i * qtd_dimensoes;
-
-    for (j = 0; j < qtd_dimensoes; ++j) {
-      centroide_do_cluster[j] += ponto[j]; // Modificação indiretamente do ponteiro do centroide
-    }
-
-  }
-
-  // Divide pela quantidade de pontos do cluster: soma / quantidade = média
-  for (i = 0; i < qtd_clusters; ++i) {
-    const double tamanho_do_cluster = qtd_por_cluster[i];
-    double* const centroide = centroides + i * qtd_dimensoes;
-    for (j = 0; j < qtd_dimensoes; ++j) {
-      centroide[j] /= tamanho_do_cluster;
-    }
-  }
-
-  // Reatribui cada ponto ao centroide mais próximo e recontabiliza os tamanhos
-  memset(qtd_por_cluster, 0, qtd_clusters * sizeof(int));
-
   char mudou = 0;
 
-  #pragma omp parallel for reduction(|:mudou) reduction(+:qtd_por_cluster[:qtd_clusters])
-  for (i = 0; i < qtd_pontos; ++i) {
-    const int novo_cluster = get_cluster_mais_proximo(dados + i * qtd_dimensoes, centroides, qtd_dimensoes, qtd_clusters);
-    if (rotulos[i] != novo_cluster) {
-      mudou = 1;
+
+  #pragma omp parallel
+  {
+
+    /**
+     * Paralelizado:
+     * 1) O laço que soma os pontos de cada cluster dentro do centroide
+     * 2) A diretiva `reduction(+:centroides[:qtd_clusters*qtd_dimensoes])` foi utilizada para garantir que a soma dos pontos em cada cluster seja corretamente acumulada
+     *    mesmo quando múltiplas threads estão atualizando o vetor `centroides`
+     */
+    #pragma omp for reduction(+:centroides[:qtd_clusters * qtd_dimensoes])
+    for (int i = 0; i < qtd_pontos; ++i) {
+
+      double* const centroide_do_cluster = centroides + rotulos[i] * qtd_dimensoes;
+      const double* const ponto = dados + i * qtd_dimensoes;
+
+      #pragma omp simd
+      for (int j = 0; j < qtd_dimensoes; ++j) {
+        centroide_do_cluster[j] += ponto[j]; // Modificação indiretamente do ponteiro do centroide
+      }
+
     }
-    rotulos[i] = novo_cluster;
-    ++qtd_por_cluster[novo_cluster];
+
+    // Divide pela quantidade de pontos do cluster: soma / quantidade = média
+    // Apenas uma thread faz o cálculo, as outras esperam (single)
+    #pragma omp single
+    {
+      for (int i = 0; i < qtd_clusters; ++i) {
+        const double tamanho_do_cluster = qtd_por_cluster[i];
+        double* const centroide = centroides + i * qtd_dimensoes;
+        for (int j = 0; j < qtd_dimensoes; ++j) {
+          centroide[j] /= tamanho_do_cluster;
+        }
+      }
+      memset(qtd_por_cluster, 0, qtd_clusters * sizeof(int));  // Reatribui cada ponto ao centroide mais próximo e recontabiliza os tamanhos
+
+    }
+
+
+    /**
+     * Paralelizado:
+     * 1) O laço que reatribui cada ponto ao centroide mais próximo e recontabiliza os tamanhos dos clusters
+     * 2) A diretiva `reduction(|:mudou)` foi utilizada para garantir que a variável `mudou` seja corretamente acumulada, indicando se algum ponto mudou de cluster
+     * 3) A diretiva `reduction(+:qtd_por_cluster[:qtd_clusters])` foi utilizada para garantir que a contagem de pontos por cluster seja corretamente acumulada
+     *    mesmo quando múltiplas threads estão atualizando o vetor `qtd_por_cluster` simultaneamente.
+     */
+    #pragma omp for reduction(|:mudou) reduction(+:qtd_por_cluster[:qtd_clusters])
+    for (int i = 0; i < qtd_pontos; ++i) {
+      const int novo_cluster = get_cluster_mais_proximo(dados + i * qtd_dimensoes, centroides, qtd_dimensoes, qtd_clusters);
+      if (rotulos[i] != novo_cluster) {
+        mudou = 1;
+      }
+      rotulos[i] = novo_cluster;
+      ++qtd_por_cluster[novo_cluster];
+    }
   }
   return mudou;
 }
+
+
 
 // k-means openmp (com normalização). Retorna os rótulos
 int* kmeans_openmp(const double* const dados_originais, const int qtd_pontos, const int qtd_dimensoes, const int qtd_clusters){
@@ -189,6 +233,8 @@ int* kmeans_openmp(const double* const dados_originais, const int qtd_pontos, co
   free(qtd_por_cluster);
   return rotulos;
 }
+
+
 
 // Executa o k-means openmp sem normalizar os dados.
 int* kmeans_openmp_sem_normalizacao(const double* const dados, const int qtd_pontos, const int qtd_dimensoes, const int qtd_clusters){

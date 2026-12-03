@@ -2,42 +2,56 @@
 
 // Calcula a distância euclidiana ao quadrado entre dois pontos (ponto_a e ponto_b) de dimensão qtd_dimensoes
 static double get_distancia_euclidiana_quadrada(const double *ponto_a, const double *ponto_b, int qtd_dimensoes){
-  double diferenca, soma = 0.0;
-  for (; qtd_dimensoes > 0; --qtd_dimensoes) {
-    diferenca = *ponto_a - *ponto_b;
+
+  double soma = 0.0;
+
+  for (int d = 0; d < qtd_dimensoes; ++d) {
+    const double diferenca = ponto_a[d] - ponto_b[d];
     soma += diferenca * diferenca;
-    ++ponto_a;
-    ++ponto_b;
   }
+
   return soma;
 }
 
+
 // Normaliza os dados (matriz qtd_pontos x qtd_dimensoes): (valor - média) / desvio padrão, coluna por coluna
 static void normalizar_colunas(double* const dados, const int qtd_pontos, const int qtd_dimensoes){
-  // Aponta para a posição logo após a matriz armazenada em sequência.
-  const double* const fim = dados + qtd_pontos * qtd_dimensoes;
-  int j;
-  // Processa cada coluna independentemente.
-  for (j = 0; j < qtd_dimensoes; ++j) {
-    double valor, desvio_padrao, media = 0.0, media_dos_quadrados = 0.0, *ponteiro;
-    // Acumula os valores da coluna e seus quadrados.
-    for (ponteiro = dados + j; ponteiro < fim; ponteiro += qtd_dimensoes) {
-      valor = *ponteiro;
-      media += valor;
-      media_dos_quadrados += valor * valor;
-    }
-    // Calcula a média e a média dos quadrados da coluna (até aqui eram somas).
-    media_dos_quadrados /= qtd_pontos;
-    media /= qtd_pontos;
-    // Calcula o inverso do desvio padrão; evita divisão por zero em coluna constante.
-    desvio_padrao = fabs(media_dos_quadrados - media * media);
-    if (desvio_padrao == 0.0) desvio_padrao = 1.0;
-    desvio_padrao = 1.0 / sqrt(desvio_padrao);
-    // Centraliza os valores pela média e os escala pelo desvio padrão.
-    for (ponteiro = dados + j; ponteiro < fim; ponteiro += qtd_dimensoes) {
-      *ponteiro = (*ponteiro - media) * desvio_padrao;
+
+  double *media = (double*)calloc(qtd_dimensoes, sizeof(double));
+  double *fator = (double*)calloc(qtd_dimensoes, sizeof(double)); // acumula soma dos quadrados e depois guarda 1/desvio
+
+  for (int i = 0; i < qtd_pontos; ++i) {
+    const double *ponto = dados + i * qtd_dimensoes;
+    for (int j = 0; j < qtd_dimensoes; ++j) {
+      const double valor = ponto[j];
+      media[j] += valor;
+      fator[j] += valor * valor;
     }
   }
+
+
+  //Calcula média e inverso do desvio padrão para cada coluna
+
+    for (int j = 0; j < qtd_dimensoes; ++j) {
+      const double m = media[j] / qtd_pontos;
+      const double mq = fator[j] / qtd_pontos;
+      double desvio = fabs(mq - m * m);
+      if (desvio == 0.0) desvio = 1.0;
+      media[j] = m;
+      fator[j] = 1.0 / sqrt(desvio);
+    }
+
+
+
+  for (int i = 0; i < qtd_pontos; ++i) {
+    double *ponto = dados + i * qtd_dimensoes;
+    for (int j = 0; j < qtd_dimensoes; ++j) {
+      ponto[j] = (ponto[j] - media[j]) * fator[j];
+    }
+  }
+
+  free(media);
+  free(fator);
 }
 
 // Verifica se 'valor' aparece entre os 'tamanho' primeiros elementos de 'lista'.

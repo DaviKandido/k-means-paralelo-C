@@ -7,37 +7,47 @@ AMBIENTE
   Memória    : 32 GiB
   Gráficos   : AMD Radeon integrada (sem GPU NVIDIA)
   Sistema    : Zorin OS 18.1 Core, 64 bits, kernel Linux 7.0.0-44-generic
-  Base       : MNIST (dados reais), n = 70000, m = 784, k = 10, semente = 42
-  Execução   : testes com 1, 2, 4, 8, 16, 32, 64 e 128 threads OpenMP.
+  Base       : MNIST (dados reais), n = 70000, m = 784, k = 10, semente = 7
+  Execução   : testes com 1, 2, 4, 8, 16, 32, 64 threads OpenMP.
   Compilação : make (gcc -O2 -std=c99 -fopenmp). Sem GPU NVIDIA, a opção "cuda"
                usa a cópia em C (kmeans_cuda.c), que roda só na CPU.
  
 RESULTADOS (versão com normalização)
-  Sequencial : ~53 s (referência, speedup 1,00)
+  Sequencial : ~89,1 s (média das 7 execuções, speedup 1,00x)
 
-  OpenMP     : 1 thread  = 53,1 s (1,00x)
-               2 threads = 28,4 s (1,88x)
-               4 threads = 18,9 s (2,98x)
-               8 threads = 11,8 s (4,53x)
-              16 threads =  8,9 s (6,04x)
-              32 threads =  9,3 s (5,84x)
-              64 threads =  8,8 s (6,03x)
-             128 threads =  8,7 s (6,11x)
+  OpenMP     : 1 thread  = 46,89 s (1.82x)
+               2 threads = 28,03 s (3.12x)
+               4 threads = 16,70 s (5.35x)
+               8 threads = 11,48 s (7.84x)
+              16 threads = 10,63 s (8.44x)
+              32 threads =  9,46 s (9.64x)
+              64 threads =  9,68 s (9.41x)
+
+RESULTADOS (versão sem normalização - s_nor.)
+  Sequencial : ~47,6 s (média das 7 execuções)
+
+  OpenMP     : 1 thread  = 25,03 s (1,79x vs seq_s_nor de 44,85 s  | 3,40x vs seq. c/ norm.)
+               2 threads = 14,84 s (3,25x vs seq_s_nor de 48,22 s  | 5,90x vs seq. c/ norm.)
+               4 threads =  8,77 s (5,46x vs seq_s_nor de 47,90 s  | 10,18x vs seq. c/ norm.)
+               8 threads =  5,86 s (7,92x vs seq_s_nor de 46,42 s  | 15,34x vs seq. c/ norm.)
+              16 threads =  5,56 s (8,58x vs seq_s_nor de 47,67 s  | 16,15x vs seq. c/ norm.)
+              32 threads =  4,74 s (9,78x vs seq_s_nor de 46,32 s  | 19,25x vs seq. c/ norm.)
+              64 threads =  4,81 s (10,62x vs seq_s_nor de 51,04 s | 18,93x vs seq. c/ norm.)
 
   Corretude  : OpenMP gera os mesmos rótulos do sequencial (0 diferenças).
  
 OBSERVAÇÕES
-  - O OpenMP escala bem até 16 threads, que é o total de threads do
-    processador. Acima disso (32, 64, 128) não há ganho, pois não existem mais
-    unidades de execução disponíveis.
-  - O speedup é menor que o ideal (6x com 16 threads) provavelmente porque
-    16 threads em 8 núcleos físicos usam hyper-threading (dois threads
-    dividem o mesmo núcleo), porque o acesso à memória limita o desempenho,
-    porque o notebook reduz a frequência com muitos núcleos ativos
-    (limite de energia/temperatura) e porque restam trechos sequenciais .
-  - A coluna "cuda" NÃO representa desempenho de GPU: o PC não tem placa
-    NVIDIA, então ela rodou sem aceleração (tempo ~ sequencial, ~53 s). Os
-    resultados de CUDA válidos estão no arquivo de testes do Colab.
+  - Mesmo com 1 thread, o OpenMP já é ~1.82x mais rápido que o sequencial
+    (46.89 s contra 85.20 s) devido à vetorização SIMD (#pragma omp simd) no
+    cálculo da distância euclidiana e na normalização.
+  - O maior salto de escalabilidade ocorre até 8 threads (8 núcleos físicos),
+    passando de 46.89 s (1 thread) para 11.48 s (8 threads, 7.84x de speedup).
+    Entre 16 e 32 threads há um ganho residual até ~9.46 s (9.64x), estabilizando
+    em 64 threads (9.68 s) por saturação das unidades de execução.
+  - O speedup fica abaixo do linear ideal porque o processador possui 8 núcleos
+    físicos (16 threads via SMT/hyper-threading compartilham recursos de execução
+    e SIMD).
+  - Os resultados de CUDA válidos estão no arquivo de testes do Colab (colab_revisao_kmeans.ipynb).
  
 LEGENDA: "s_nor." = versão sem normalização dos dados.
 ==============================================================================
@@ -46,207 +56,164 @@ LEGENDA: "s_nor." = versão sem normalização dos dados.
 
 1) Teste 1 - 1 thread
 
-Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: s
+Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: S
 Base de teste: mnist (n = 70000, m = 784, k = 10)
-Método: 1) sequencial  2) openmp  3) cuda  4) Cuda s/normalização 5) OpenMP s/normalização 6) sequencial s/normalização  7) todos (compara todos)
-Escolha (1-7): 7
+Método: 1) Sequencial   2) Sequencial s/normalização  3) Openmp  4) OpenMP s/normalização  5) Cuda  6) Cuda s/normalização  7) todos (compara todos) 8) Todos PC (SEM CUDA)
+Escolha (1-8): 8
 Número de threads do OpenMP (ENTER para o padrão): 1
-Semente do sorteio dos centroides (ENTER para aleatória): 42
+Semente do sorteio dos centroides (ENTER para aleatória): 7
 
 
-semente = 42 | threads OpenMP = 1 | n = 70000, m = 784, k = 10
+semente = 7 | threads OpenMP = 1 | n = 70000, m = 784, k = 10
 Arquivo de dados: datasets/mnist/data.txt
 
 Metodo           Tempo (s)        Speedup        Precisao       Rotulos diferentes do sequencial com normalização
-sequencial       52.840517        1.00           0.36236        0
-openmp           53.100863        1.00           0.36236        0
-cuda             53.732983        0.98           0.36236        0
-cuda_s_nor.      61.979869        0.85           0.40763        54152
-openmp_s_nor.    61.902583        0.85           0.40763        54152
-sequen_s_nor.    61.872384        0.85           0.40763        54152
+sequencial       85.204844        1.00           0.36277        0
+sequen_s_nor.    44.849247        1.90           0.42474        54456
+openmp           46.886075        1.82           0.36277        0
+openmp_s_nor.    25.034995        3.40           0.42474        54456
 
-real    6m15,155s
-user    6m3,145s
-sys     0m1,014s
-
+real    3m43,982s
+user    3m35,671s
+sys     0m0,779s
 
 2) Teste 2 - 2 threads
 
 Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: s
 Base de teste: mnist (n = 70000, m = 784, k = 10)
-Método: 1) sequencial  2) openmp  3) cuda  4) Cuda s/normalização 5) OpenMP s/normalização 6) sequencial s/normalização  7) todos (compara todos)
-Escolha (1-7): 7
+Método: 1) Sequencial   2) Sequencial s/normalização  3) Openmp  4) OpenMP s/normalização  5) Cuda  6) Cuda s/normalização  7) todos (compara todos) 8) Todos PC (SEM CUDA)
+Escolha (1-8): 8
 Número de threads do OpenMP (ENTER para o padrão): 2
-Semente do sorteio dos centroides (ENTER para aleatória): 42
+Semente do sorteio dos centroides (ENTER para aleatória): 7
 
 
-semente = 42 | threads OpenMP = 2 | n = 70000, m = 784, k = 10
+semente = 7 | threads OpenMP = 2 | n = 70000, m = 784, k = 10
 Arquivo de dados: datasets/mnist/data.txt
 
 Metodo           Tempo (s)        Speedup        Precisao       Rotulos diferentes do sequencial com normalização
-sequencial       53.236152        1.00           0.36236        0
-openmp           28.355554        1.88           0.36236        0
-cuda             53.300280        1.00           0.36236        0
-cuda_s_nor.      61.804360        0.86           0.40763        54152
-openmp_s_nor.    32.619558        1.63           0.40763        54152
-sequen_s_nor.    63.004041        0.84           0.40763        54152
+sequencial       87.520074        1.00           0.36277        0
+sequen_s_nor.    48.223128        1.81           0.42474        54456
+openmp           28.028679        3.12           0.36277        0
+openmp_s_nor.    14.836289        5.90           0.42474        54456
 
-real    5m19,860s
-user    6m11,233s
-sys     0m1,027s
+real    3m26,986s
+user    3m55,514s
+sys     0m0,737s
 
 
 3) Teste 3 - 4 threads
 
 Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: s
 Base de teste: mnist (n = 70000, m = 784, k = 10)
-Método: 1) sequencial  2) openmp  3) cuda  4) Cuda s/normalização 5) OpenMP s/normalização 6) sequencial s/normalização  7) todos (compara todos)
-Escolha (1-7): 7
+Método: 1) Sequencial   2) Sequencial s/normalização  3) Openmp  4) OpenMP s/normalização  5) Cuda  6) Cuda s/normalização  7) todos (compara todos) 8) Todos PC (SEM CUDA)
+Escolha (1-8): 8
 Número de threads do OpenMP (ENTER para o padrão): 4
-Semente do sorteio dos centroides (ENTER para aleatória): 42
+Semente do sorteio dos centroides (ENTER para aleatória): 7
 
 
-semente = 42 | threads OpenMP = 4 | n = 70000, m = 784, k = 10
+semente = 7 | threads OpenMP = 4 | n = 70000, m = 784, k = 10
 Arquivo de dados: datasets/mnist/data.txt
 
 Metodo           Tempo (s)        Speedup        Precisao       Rotulos diferentes do sequencial com normalização
-sequencial       56.446469        1.00           0.36236        0
-openmp           18.920607        2.98           0.36236        0
-cuda             54.536536        1.04           0.36236        0
-cuda_s_nor.      62.860466        0.90           0.40763        54152
-openmp_s_nor.    20.220871        2.79           0.40763        54152
-sequen_s_nor.    62.031897        0.91           0.40763        54152
+sequencial       89.238895        1.00           0.36277        0
+sequen_s_nor.    47.897386        1.86           0.42474        54456
+openmp           16.695005        5.35           0.36277        0
+openmp_s_nor.    8.769963         10.18          0.42474        54456
 
-real    5m8,276s
-user    6m49,630s
-sys     0m1,063s
+real    3m3,737s
+user    4m11,979s
+sys     0m0,753s
 
 
 4) Teste 4 - 8 threads
 
 Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: s
 Base de teste: mnist (n = 70000, m = 784, k = 10)
-Método: 1) sequencial  2) openmp  3) cuda  4) Cuda s/normalização 5) OpenMP s/normalização 6) sequencial s/normalização  7) todos (compara todos)
-Escolha (1-7): 7
+Método: 1) Sequencial   2) Sequencial s/normalização  3) Openmp  4) OpenMP s/normalização  5) Cuda  6) Cuda s/normalização  7) todos (compara todos) 8) Todos PC (SEM CUDA)
+Escolha (1-8): 8
 Número de threads do OpenMP (ENTER para o padrão): 8
-Semente do sorteio dos centroides (ENTER para aleatória): 42
+Semente do sorteio dos centroides (ENTER para aleatória): 7
 
 
-semente = 42 | threads OpenMP = 8 | n = 70000, m = 784, k = 10
+semente = 7 | threads OpenMP = 8 | n = 70000, m = 784, k = 10
 Arquivo de dados: datasets/mnist/data.txt
 
 Metodo           Tempo (s)        Speedup        Precisao       Rotulos diferentes do sequencial com normalização
-sequencial       53.451985        1.00           0.36236        0
-openmp           11.792399        4.53           0.36236        0
-cuda             53.561957        1.00           0.36236        0
-cuda_s_nor.      62.479317        0.86           0.40763        54152
-openmp_s_nor.    13.387049        3.99           0.40763        54152
-sequen_s_nor.    62.100790        0.86           0.40763        54152
+sequencial       89.941088        1.00           0.36277        0
+sequen_s_nor.    46.418701        1.94           0.42474        54456
+openmp           11.476483        7.84           0.36277        0
+openmp_s_nor.    5.864406         15.34          0.42474        54456
 
-real    4m52,296s
-user    7m28,887s
-sys     0m1,086s
-
+real    2m56,311s
+user    4m46,980s
+sys     0m0,732s
 
 5) Teste 5 - 16 threads
 
 Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: s
 Base de teste: mnist (n = 70000, m = 784, k = 10)
-Método: 1) sequencial  2) openmp  3) cuda  4) Cuda s/normalização 5) OpenMP s/normalização 6) sequencial s/normalização  7) todos (compara todos)
-Escolha (1-7): 7
+Método: 1) Sequencial   2) Sequencial s/normalização  3) Openmp  4) OpenMP s/normalização  5) Cuda  6) Cuda s/normalização  7) todos (compara todos) 8) Todos PC (SEM CUDA)
+Escolha (1-8): 8
 Número de threads do OpenMP (ENTER para o padrão): 16
-Semente do sorteio dos centroides (ENTER para aleatória): 42
+Semente do sorteio dos centroides (ENTER para aleatória): 7
 
 
-semente = 42 | threads OpenMP = 16 | n = 70000, m = 784, k = 10
+semente = 7 | threads OpenMP = 16 | n = 70000, m = 784, k = 10
 Arquivo de dados: datasets/mnist/data.txt
 
 Metodo           Tempo (s)        Speedup        Precisao       Rotulos diferentes do sequencial com normalização
-sequencial       53.556019        1.00           0.36236        0
-openmp           8.873539         6.04           0.36236        0
-cuda             52.895028        1.01           0.36236        0
-cuda_s_nor.      62.269797        0.86           0.40763        54152
-openmp_s_nor.    9.601989         5.58           0.40763        54152
-sequen_s_nor.    62.289212        0.86           0.40763        54152
+sequencial       89.708418        1.00           0.36277        0
+sequen_s_nor.    47.665899        1.88           0.42474        54456
+openmp           10.631913        8.44           0.36277        0
+openmp_s_nor.    5.555814         16.15          0.42474        54456
 
-real    5m2,490s
-user    8m46,855s
-sys     0m1,195s
+real    3m0,854s
+user    6m21,836s
+sys     0m1,634s
 
 
 6) Teste 6 - 32 threads
 
 Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: s
 Base de teste: mnist (n = 70000, m = 784, k = 10)
-Método: 1) sequencial  2) openmp  3) cuda  4) Cuda s/normalização 5) OpenMP s/normalização 6) sequencial s/normalização  7) todos (compara todos)
-Escolha (1-7): 7
+Método: 1) Sequencial   2) Sequencial s/normalização  3) Openmp  4) OpenMP s/normalização  5) Cuda  6) Cuda s/normalização  7) todos (compara todos) 8) Todos PC (SEM CUDA)
+Escolha (1-8): 8
 Número de threads do OpenMP (ENTER para o padrão): 32
-Semente do sorteio dos centroides (ENTER para aleatória): 42
+Semente do sorteio dos centroides (ENTER para aleatória): 7
 
 
-semente = 42 | threads OpenMP = 32 | n = 70000, m = 784, k = 10
+semente = 7 | threads OpenMP = 32 | n = 70000, m = 784, k = 10
 Arquivo de dados: datasets/mnist/data.txt
 
 Metodo           Tempo (s)        Speedup        Precisao       Rotulos diferentes do sequencial com normalização
-sequencial       54.190351        1.00           0.36236        0
-openmp           9.283168         5.84           0.36236        0
-cuda             53.341502        1.02           0.36236        0
-cuda_s_nor.      62.061776        0.87           0.40763        54152
-openmp_s_nor.    9.620430         5.63           0.40763        54152
-sequen_s_nor.    62.118209        0.87           0.40763        54152
+sequencial       91.224455        1.00           0.36277        0
+sequen_s_nor.    46.316998        1.97           0.42474        54456
+openmp           9.463519         9.64           0.36277        0
+openmp_s_nor.    4.738012         19.25          0.42474        54456
 
-real    4m47,471s
-user    8m20,039s
-sys     0m1,915s
-
+real    2m54,503s
+user    5m34,104s
+sys     0m1,967s
 
 7) Teste 7 - 64 threads
 
 Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: s
 Base de teste: mnist (n = 70000, m = 784, k = 10)
-Método: 1) sequencial  2) openmp  3) cuda  4) Cuda s/normalização 5) OpenMP s/normalização 6) sequencial s/normalização  7) todos (compara todos)
-Escolha (1-7): 7
+Método: 1) Sequencial   2) Sequencial s/normalização  3) Openmp  4) OpenMP s/normalização  5) Cuda  6) Cuda s/normalização  7) todos (compara todos) 8) Todos PC (SEM CUDA)
+Escolha (1-8): 8
 Número de threads do OpenMP (ENTER para o padrão): 64
-Semente do sorteio dos centroides (ENTER para aleatória): 42
+Semente do sorteio dos centroides (ENTER para aleatória): 7
 
 
-semente = 42 | threads OpenMP = 64 | n = 70000, m = 784, k = 10
+semente = 7 | threads OpenMP = 64 | n = 70000, m = 784, k = 10
 Arquivo de dados: datasets/mnist/data.txt
 
 Metodo           Tempo (s)        Speedup        Precisao       Rotulos diferentes do sequencial com normalização
-sequencial       52.946666        1.00           0.36236        0
-openmp           8.773388         6.03           0.36236        0
-cuda             52.963815        1.00           0.36236        0
-cuda_s_nor.      62.335812        0.85           0.40763        54152
-openmp_s_nor.    10.758884        4.92           0.40763        54152
-sequen_s_nor.    62.951679        0.84           0.40763        54152
+sequencial       91.030833        1.00           0.36277        0
+sequen_s_nor.    51.037272        1.78           0.42474        54456
+openmp           9.678097         9.41           0.36277        0
+openmp_s_nor.    4.807554         18.93          0.42474        54456
 
-real    4m36,562s
-user    8m21,802s
-sys     0m2,862s
-
-
-7) Teste 8 - 128 threads
-
-Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: s
-Base de teste: mnist (n = 70000, m = 784, k = 10)
-Método: 1) sequencial  2) openmp  3) cuda  4) Cuda s/normalização 5) OpenMP s/normalização 6) sequencial s/normalização  7) todos (compara todos)
-Escolha (1-7): 7
-Número de threads do OpenMP (ENTER para o padrão): 128
-Semente do sorteio dos centroides (ENTER para aleatória): 42
-
-
-semente = 42 | threads OpenMP = 128 | n = 70000, m = 784, k = 10
-Arquivo de dados: datasets/mnist/data.txt
-
-Metodo           Tempo (s)        Speedup        Precisao       Rotulos diferentes do sequencial com normalização
-sequencial       53.306968        1.00           0.36236        0
-openmp           8.722719         6.11           0.36236        0
-cuda             52.914722        1.01           0.36236        0
-cuda_s_nor.      62.523162        0.85           0.40763        54152
-openmp_s_nor.    10.085287        5.29           0.40763        54152
-sequen_s_nor.    63.040784        0.85           0.40763        54152
-
-real    4m43,782s
-user    8m24,502s
-sys     0m4,346s
+real    3m1,175s
+user    5m40,085s
+sys     0m2,917s

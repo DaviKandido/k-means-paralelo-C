@@ -5,7 +5,7 @@ AMBIENTE
   Plataforma : Google Colab (máquina virtual na nuvem)
   CPU        : 2 vCPUs
   GPU        : NVIDIA Tesla T4, 15 GB de memória (driver 580.82.07, CUDA 13.0)
-  Base       : MNIST (dados reais), n = 70000, m = 784, k = 10, semente = 42
+  Base       : MNIST (dados reais), n = 70000, m = 784, k = 10, semente = 7
   Execução   : mesma entrada para todos os métodos; testes com 1, 2, 4, 8 e 16
                threads OpenMP.
   Compilação : gcc -O2 -std=c11 -fopenmp (main, help, sequencial, OpenMP);
@@ -50,9 +50,9 @@ LEGENDA: "s_nor." = versão sem normalização dos dados.
 
 
 Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: Arquivo de dados (ex.: datasets/iris/data.txt): Quantidade de pontos (n): Quantidade de atributos (m): Quantidade de clusters (k): Arquivo com os rótulos corretos, para calcular a precisão (ENTER para pular): Arquivo para gravar o resultado (ENTER para não gravar): Método: 1) sequencial  2) openmp  3) cuda  4) todos (compara os seis)
-Escolha (1-4): Número de threads do OpenMP (ENTER para o padrão): Semente do sorteio dos centroides (ENTER para aleatória): 
+Escolha (1-4): Número de threads do OpenMP (ENTER para o padrão): Semente do sorteio dos centroides (ENTER para aleatória):
 
-semente = 42 | threads OpenMP = 1 | n = 70000, m = 784, k = 10
+semente = 7 | threads OpenMP = 1 | n = 70000, m = 784, k = 10
 Arquivo de dados: /content/sample_data/data.txt
 
 Metodo           Tempo (s)        Speedup        Precisao       Rotulos diferentes do sequencial com normalização
@@ -68,9 +68,9 @@ sequen_s_nor.    124.199146       0.84           0.40763        54152
 2) Teste 1 - 2 threads
 
 Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: Arquivo de dados (ex.: datasets/iris/data.txt): Quantidade de pontos (n): Quantidade de atributos (m): Quantidade de clusters (k): Arquivo com os rótulos corretos, para calcular a precisão (ENTER para pular): Arquivo para gravar o resultado (ENTER para não gravar): Método: 1) sequencial  2) openmp  3) cuda  4) todos (compara os seis)
-Escolha (1-4): Número de threads do OpenMP (ENTER para o padrão): Semente do sorteio dos centroides (ENTER para aleatória): 
+Escolha (1-4): Número de threads do OpenMP (ENTER para o padrão): Semente do sorteio dos centroides (ENTER para aleatória):
 
-semente = 42 | threads OpenMP = 2 | n = 70000, m = 784, k = 10
+semente = 7 | threads OpenMP = 2 | n = 70000, m = 784, k = 10
 Arquivo de dados: /content/sample_data/data.txt
 
 Metodo           Tempo (s)        Speedup        Precisao       Rotulos diferentes do sequencial com normalização
@@ -85,9 +85,9 @@ sequen_s_nor.    124.701602       0.84           -              54152
 3) Teste 3 - 4 threads
 
 Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: Arquivo de dados (ex.: datasets/iris/data.txt): Quantidade de pontos (n): Quantidade de atributos (m): Quantidade de clusters (k): Arquivo com os rótulos corretos, para calcular a precisão (ENTER para pular): Arquivo para gravar o resultado (ENTER para não gravar): Método: 1) sequencial  2) openmp  3) cuda  4) todos (compara os seis)
-Escolha (1-4): Número de threads do OpenMP (ENTER para o padrão): Semente do sorteio dos centroides (ENTER para aleatória): 
+Escolha (1-4): Número de threads do OpenMP (ENTER para o padrão): Semente do sorteio dos centroides (ENTER para aleatória):
 
-semente = 42 | threads OpenMP = 4 | n = 70000, m = 784, k = 10
+semente = 7 | threads OpenMP = 4 | n = 70000, m = 784, k = 10
 Arquivo de dados: /content/sample_data/data.txt
 
 Metodo           Tempo (s)        Speedup        Precisao       Rotulos diferentes do sequencial com normalização
@@ -103,9 +103,9 @@ sequen_s_nor.    123.626500       0.85           0.40763        54152
 
 
 Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: Arquivo de dados (ex.: datasets/iris/data.txt): Quantidade de pontos (n): Quantidade de atributos (m): Quantidade de clusters (k): Arquivo com os rótulos corretos, para calcular a precisão (ENTER para pular): Arquivo para gravar o resultado (ENTER para não gravar): Método: 1) sequencial  2) openmp  3) cuda  4) todos (compara os seis)
-Escolha (1-4): Número de threads do OpenMP (ENTER para o padrão): Semente do sorteio dos centroides (ENTER para aleatória): 
+Escolha (1-4): Número de threads do OpenMP (ENTER para o padrão): Semente do sorteio dos centroides (ENTER para aleatória):
 
-semente = 42 | threads OpenMP = 8 | n = 70000, m = 784, k = 10
+semente = 7 | threads OpenMP = 8 | n = 70000, m = 784, k = 10
 Arquivo de dados: /content/sample_data/data.txt
 
 Metodo           Tempo (s)        Speedup        Precisao       Rotulos diferentes do sequencial com normalização
@@ -121,9 +121,9 @@ sequen_s_nor.    123.063777       0.85           0.40763        54152
 5) Teste 5 - 16 threads
 
 Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: Arquivo de dados (ex.: datasets/iris/data.txt): Quantidade de pontos (n): Quantidade de atributos (m): Quantidade de clusters (k): Arquivo com os rótulos corretos, para calcular a precisão (ENTER para pular): Arquivo para gravar o resultado (ENTER para não gravar): Método: 1) sequencial  2) openmp  3) cuda  4) todos (compara os seis)
-Escolha (1-4): Número de threads do OpenMP (ENTER para o padrão): Semente do sorteio dos centroides (ENTER para aleatória): 
+Escolha (1-4): Número de threads do OpenMP (ENTER para o padrão): Semente do sorteio dos centroides (ENTER para aleatória):
 
-semente = 42 | threads OpenMP = 16 | n = 70000, m = 784, k = 10
+semente = 7 | threads OpenMP = 16 | n = 70000, m = 784, k = 10
 Arquivo de dados: /content/sample_data/data.txt
 
 Metodo           Tempo (s)        Speedup        Precisao       Rotulos diferentes do sequencial com normalização
