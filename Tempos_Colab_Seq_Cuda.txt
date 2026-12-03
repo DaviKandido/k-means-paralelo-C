@@ -76,7 +76,7 @@ sequen_s_nor.    82.891120        1.89           0.42474        54456
 
 
 
-2) Teste 1 - 2 threads
+2) Teste 2 - 2 threads
 
 Usar a base de teste rápida (mnist)? Digite s para pular os parâmetros, ou ENTER para informar os dados: Arquivo de dados (ex.: datasets/iris/data.txt): Quantidade de pontos (n): Quantidade de atributos (m): Quantidade de clusters (k): Arquivo com os rótulos corretos, para calcular a precisão (ENTER para pular): Arquivo para gravar o resultado (ENTER para não gravar): Método: 1) sequencial  2) openmp  3) cuda  4) todos (compara os seis)
 Escolha (1-4): Número de threads do OpenMP (ENTER para o padrão): Semente do sorteio dos centroides (ENTER para aleatória): 

@@ -47,7 +47,7 @@ OBSERVAÇÕES
   - O speedup fica abaixo do linear ideal porque o processador possui 8 núcleos
     físicos (16 threads via SMT/hyper-threading compartilham recursos de execução
     e SIMD).
-  - Os resultados de CUDA válidos estão no arquivo de testes do Colab (colab_revisao_kmeans.ipynb).
+  - Os resultados de CUDA válidos estão no arquivo de testes do Colab (Tempos_Colab_Seq_Cuda.txt).
  
 LEGENDA: "s_nor." = versão sem normalização dos dados.
 ==============================================================================
