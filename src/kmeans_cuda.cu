@@ -225,22 +225,22 @@ __global__ void somar_centroides_kernel(const double* const dados, double* const
 }
 
 // cada thread calcula a média de um cluster.
-__global__ void calcular_media_centroides_kernel(double* const centroides, const int* const qtd_por_cluster, const int qtd_dimensoes, const int qtd_clusters){
+__global__ void calcular_media_centroides_kernel(
+    double* const centroides,
+    const int* const qtd_por_cluster,
+    const int qtd_dimensoes,
+    const int qtd_clusters){
 
   int i = blockIdx.x * blockDim.x + threadIdx.x;
 
-  if (i < qtd_clusters) {
 
-    const double tamanho_do_cluster = qtd_por_cluster[i];
+  if (i < qtd_clusters * qtd_dimensoes) {
 
-    double* const centroide =
-        centroides + i * qtd_dimensoes;
+    int cluster = i / qtd_dimensoes;
 
-    int j;
+    const double tamanho_do_cluster = qtd_por_cluster[cluster];
 
-    for (j = 0; j < qtd_dimensoes; ++j) {
-      centroide[j] /= tamanho_do_cluster;
-    }
+    centroides[i] /= tamanho_do_cluster;
   }
 }
 
@@ -272,15 +272,13 @@ __global__ void reatribuir_pontos_kernel(const double* const dados, const double
 }
 
 // Executa uma iteração do K-means.
-// substitui os três laços externos
-// pelas chamadas dos kernels.
 static char atualizar_particao(const double* const dados, double* const centroides, int* const rotulos, int* const qtd_por_cluster, int* const d_mudou, const int qtd_pontos, const int qtd_dimensoes, const int qtd_clusters){
 
   int qtd_blocos_pontos =
       (qtd_pontos - 1) / THREADS_POR_BLOCO + 1;
 
   int qtd_blocos_clusters =
-      (qtd_clusters - 1) / THREADS_POR_BLOCO + 1;
+    (qtd_clusters * qtd_dimensoes - 1) / THREADS_POR_BLOCO + 1;
 
   // Zera os centroides na GPU.
   cudaMemset(centroides, 0,

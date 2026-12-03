@@ -1,3 +1,6 @@
+//OBS: Esse codigo é uma versão sequencial do k-means, usado para não quebrar a compilação no PC sem Placa de video.
+// O código CUDA está em kmeans_cuda.cu, que é compilado separadamente com o NVCC.
+
 #include "kmeans.h"
 
 // Calcula a distância euclidiana ao quadrado entre dois pontos (ponto_a e ponto_b) de dimensão qtd_dimensoes
